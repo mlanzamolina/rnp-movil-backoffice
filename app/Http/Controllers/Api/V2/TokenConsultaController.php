@@ -41,7 +41,7 @@ class TokenConsultaController extends Controller
         if (!preg_match('/^\d{13}$/', $dni)) {
             // Motivo que dio el web service (ErrData), para soporte; la app solo recibe el código.
             Log::warning('token: qry_RecuperaDNIxQR sin DNI', [
-                'motivo' => mb_substr(trim((string) ($xml->ErrData ?? '')), 0, 200) ?: 'sin ErrData',
+                'motivo' => mb_substr(trim(($xml->ErrData->TipoDeError ?? '') . ' ' . ($xml->ErrData->DescripcionError ?? '')), 0, 200) ?: 'sin ErrData',
                 'tipo' => $request->input('tipo'),
                 'ip' => $request->ip(),
             ]);
