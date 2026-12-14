@@ -1,0 +1,23 @@
+meta {
+  name: Certificado v2 (uso 4)
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/v2/certificadoNacimiento
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenSesion}}
+  X-Token-Consulta: {{tokenCertificado}}
+}
+
+tests {
+  test("401 TOKEN_INVALIDO por maximo de usos", function () {
+    expect(res.getStatus()).to.equal(401);
+    expect(res.getBody().codigo).to.equal("TOKEN_INVALIDO");
+  });
+}

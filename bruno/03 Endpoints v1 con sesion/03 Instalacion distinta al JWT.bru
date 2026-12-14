@@ -1,0 +1,27 @@
+meta {
+  name: Instalacion distinta al JWT
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/obtenerCertificadoNacimiento/{{dni}}
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenSesion}}
+  X-Instalacion-Id: otra-instalacion
+}
+
+tests {
+  test("401 SESION_INVALIDA", function () {
+    expect(res.getStatus()).to.equal(401);
+    expect(res.getBody().codigo).to.equal("SESION_INVALIDA");
+  });
+}
+
+docs {
+  El encabezado X-Instalacion-Id (clave del throttle) debe coincidir con el sub del JWT.
+}

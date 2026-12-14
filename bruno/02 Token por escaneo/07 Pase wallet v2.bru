@@ -1,0 +1,26 @@
+meta {
+  name: Pase wallet v2
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/v2/paseWallet
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenSesion}}
+  X-Token-Consulta: {{tokenWallet}}
+}
+
+tests {
+  test("responde el envelope de wallet", function () {
+    expect([200, 404, 500, 502]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  Depende de WALLET_APPLE_* / WALLET_GOOGLE_* en el .env; sin certificados responde 500 controlado.
+}

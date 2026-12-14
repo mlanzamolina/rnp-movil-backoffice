@@ -1,0 +1,27 @@
+meta {
+  name: Arbol v2
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/v2/arbolGenNuclear
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenSesion}}
+  X-Token-Consulta: {{tokenArbol}}
+}
+
+tests {
+  test("200 con data", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data).to.be.an("array");
+  });
+}
+
+docs {
+  Con MOVIL_V2_ARBOL_QUITAR configurado, los familiares vienen sin DNI (medida 4).
+}

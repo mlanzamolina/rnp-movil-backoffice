@@ -1,0 +1,31 @@
+meta {
+  name: Sesion sin bypass ni atestacion
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v2/dispositivo/sesion
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "plataforma": "android",
+    "desafio": "{{desafio}}",
+    "appVersion": "20.0.44",
+    "instalacionId": "{{instalacionId}}"
+  }
+}
+
+tests {
+  test("403 ATESTACION_FALLIDA", function () {
+    expect(res.getStatus()).to.equal(403);
+    expect(res.getBody().codigo).to.equal("ATESTACION_FALLIDA");
+  });
+}
+
+docs {
+  Sin X-Dev-Bypass y sin integrityToken: el servidor rechaza la sesion.
+}

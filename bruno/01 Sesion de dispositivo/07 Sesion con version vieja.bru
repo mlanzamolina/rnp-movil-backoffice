@@ -1,0 +1,35 @@
+meta {
+  name: Sesion con version vieja
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v2/dispositivo/sesion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Dev-Bypass: {{bypass}}
+}
+
+body:json {
+  {
+    "plataforma": "android",
+    "desafio": "{{desafio}}",
+    "appVersion": "19.0.0",
+    "instalacionId": "{{instalacionId}}"
+  }
+}
+
+tests {
+  test("426 ACTUALIZAR_APP", function () {
+    expect(res.getStatus()).to.equal(426);
+    expect(res.getBody().codigo).to.equal("ACTUALIZAR_APP");
+  });
+}
+
+docs {
+  appVersion menor que MOVIL_VERSION_MINIMA.
+}

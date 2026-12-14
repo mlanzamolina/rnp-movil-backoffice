@@ -1,0 +1,11 @@
+{
+    "name": "ShortLinks",
+    "alias": "shortlinks",
+    "description": "Enlaces cortos, códigos QR y canales.",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\ShortLinks\\Providers\\ShortLinksServiceProvider"
+    ],
+    "files": []
+}

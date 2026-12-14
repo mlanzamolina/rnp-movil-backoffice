@@ -1,0 +1,25 @@
+meta {
+  name: Certificado v1 (10 por minuto por instalacion)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/obtenerCertificadoNacimiento/{{dni}}
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenSesion}}
+}
+
+tests {
+  test("200 hasta el limite, luego 429", function () {
+    expect([200, 429, 500]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  Nivel A: 10 por minuto por instalacion y 30 por IP. Repetir hasta ver 429.
+}

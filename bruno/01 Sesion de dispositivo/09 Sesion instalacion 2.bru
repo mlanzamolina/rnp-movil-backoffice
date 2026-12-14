@@ -1,0 +1,39 @@
+meta {
+  name: Sesion instalacion 2
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/v2/dispositivo/sesion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Dev-Bypass: {{bypass}}
+  X-Instalacion-Id: {{instalacionId2}}
+}
+
+body:json {
+  {
+    "plataforma": "android",
+    "desafio": "{{desafio}}",
+    "appVersion": "20.0.44",
+    "instalacionId": "{{instalacionId2}}"
+  }
+}
+
+script:post-response {
+  bru.setVar("tokenSesion2", res.getBody().tokenSesion);
+}
+
+tests {
+  test("200 sesion de otra instalacion", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Segunda sesion para probar que un token de consulta no sirve desde otra instalacion.
+}

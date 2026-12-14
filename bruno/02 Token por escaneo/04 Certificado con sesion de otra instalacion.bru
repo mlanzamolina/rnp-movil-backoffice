@@ -1,0 +1,24 @@
+meta {
+  name: Certificado con sesion de otra instalacion
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v2/certificadoNacimiento
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenSesion2}}
+  X-Instalacion-Id: {{instalacionId2}}
+  X-Token-Consulta: {{tokenCertificado}}
+}
+
+tests {
+  test("403 TOKEN_INVALIDO", function () {
+    expect(res.getStatus()).to.equal(403);
+    expect(res.getBody().codigo).to.equal("TOKEN_INVALIDO");
+  });
+}

@@ -1,0 +1,35 @@
+meta {
+  name: Sesion con desafio repetido
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v2/dispositivo/sesion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Dev-Bypass: {{bypass}}
+}
+
+body:json {
+  {
+    "plataforma": "android",
+    "desafio": "{{desafio}}",
+    "appVersion": "20.0.44",
+    "instalacionId": "{{instalacionId}}"
+  }
+}
+
+tests {
+  test("400 DESAFIO_INVALIDO", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody().codigo).to.equal("DESAFIO_INVALIDO");
+  });
+}
+
+docs {
+  El mismo desafio ya fue consumido en la peticion anterior.
+}

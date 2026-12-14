@@ -1,0 +1,25 @@
+meta {
+  name: Desafio (repetir 11 veces en un minuto)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v2/dispositivo/desafio
+  body: none
+  auth: none
+}
+
+tests {
+  test("200 hasta el limite, luego 429 LIMITE_EXCEDIDO con Retry-After", function () {
+    expect([200, 429]).to.include(res.getStatus());
+    if (res.getStatus() === 429) {
+      expect(res.getBody().codigo).to.equal("LIMITE_EXCEDIDO");
+      expect(res.getHeader("retry-after")).to.not.be.undefined;
+    }
+  });
+}
+
+docs {
+  Limite: 10 por minuto por IP. Enviar 11 veces seguidas (Ctrl+Enter): la 11.a responde 429 con Retry-After.
+}

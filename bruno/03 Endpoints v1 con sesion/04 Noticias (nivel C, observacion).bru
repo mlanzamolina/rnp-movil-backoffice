@@ -1,0 +1,17 @@
+meta {
+  name: Noticias (nivel C, observacion)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/obtenerNoticias
+  body: none
+  auth: none
+}
+
+tests {
+  test("200 sin sesion mientras C esta en observacion", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

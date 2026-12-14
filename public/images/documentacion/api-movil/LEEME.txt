@@ -1,0 +1,37 @@
+Capturas de la documentación — API Móvil
+=========================================
+
+Cada archivo de esta lista ya existe, pero es PROVISIONAL: un boceto gris con
+el pie de foto y el nombre del archivo encima. Está para que la documentación
+se vea completa desde hoy.
+
+Para poner la captura de verdad, sobrescriba el archivo con su MISMO nombre.
+No hay que tocar código ni avisar a nadie: la pantalla toma el archivo nuevo.
+
+Al hacer clic sobre cualquiera se abre a pantalla completa, y si una sección
+tiene dos o más, se pasa de una a otra con las flechas.
+
+  apikey-lista.png                    Lista de llaves con versión, vencimiento y estado
+  apikey-crear.png                    Formulario: nombre, versión, días, llave y permisos por ruta
+  seguridad-estado.png                Estado actual: cada archivo marca encontrado o falta
+  seguridad-modo.png                  Modo y versión: valor en uso, recomendado y motivo
+  seguridad-limites.png               Límites por instalación y por IP
+  postman-carpetas.png                La colección: carpetas en orden de uso y variables
+  postman-sesion.png                  Una petición con su explicación y el script que guarda el token
+  apilog-lista.png                    Bitácora con filtros por fecha, servicio y HTTP
+  parametros-registrarlogs.png        El parámetro RegistrarLogs en 1 enciende la bitácora
+
+Recomendación: capturas del ancho completo del contenido, sin datos de
+clientes a la vista. Se muestran a 320 px de alto y se amplían al hacer clic,
+así que conviene que se lean bien en grande.
+
+Si alguien agrega una galería nueva a la documentación, deje también aquí su
+archivo: una prueba automática falla si una captura declarada no existe en
+esta carpeta.
+
+Para regenerar los bocetos que falten (nunca pisa una captura real):
+
+  php <skill>/assets/capturas.php \
+    --vista=resources/views/documentacion/api-movil/index.blade.php \
+    --destino=public/images/documentacion/api-movil \
+    --titulo="API Móvil" --color="#0ea5e9"

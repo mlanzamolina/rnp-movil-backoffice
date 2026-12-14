@@ -1,0 +1,44 @@
+diff --git a/.htaccess b/.htaccess
+index c48507a..e83ff73 100644
+--- a/.htaccess
++++ b/.htaccess
+@@ -3,6 +3,11 @@
+ 	    Order allow,deny
+ 	    Deny from all
+ 	</Files>
++	# DiagnÃ³sticos (phpinfo, IP del servidor, prueba de Oracle), tambiÃ©n dentro de public/.
++	<FilesMatch "^(info|ip|test_oci)\.php$">
++	    Order allow,deny
++	    Deny from all
++	</FilesMatch>
+ 	<IfModule mod_negotiation.c>
+ 	Options -MultiViews
+ 	</IfModule>
+@@ -13,6 +18,27 @@
+ 	RewriteCond %{HTTP:Authorization} .
+ 	RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+ 
++	# Archivos internos: 403. La app se publica desde la raÃ­z del proyecto, asÃ­ que sin
++	# esto se descargaban .git, logs, sesiones, vendor/ y se ejecutaban scripts sueltos.
++	# Ocultos (.git, .env, .gitignore...), salvo .well-known (certificados).
++	RewriteRule (^|/)\.(?!well-known/) - [F,L]
++	# CÃ³digo, configuraciÃ³n y documentaciÃ³n interna.
++	RewriteRule ^(app|bootstrap|config|database|resources|routes|tests|docs|bruno|Instalaciones_sh)(/|$) - [F,L,NC]
++	# storage/: logs, sesiones, cachÃ©, debugbar y temporales. storage/app sigue sirviendo
++	# logos, avatares y documentos que el panel enlaza con Storage::url().
++	RewriteRule ^storage/(framework|logs|debugbar|tmp|installed)(/|$) - [F,L,NC]
++	# storage/app solo de uso interno: certificados y pases de Wallet, credenciales de Google,
++	# temporales; y archivos sueltos en su raÃ­z (certificados en proceso cert_*, PDFs).
++	RewriteRule ^storage/app/(wallet|google-json-file|google-calendar|sample|tmp|mpdf_tmp[^/]*|shortlinks)(/|$) - [F,L,NC]
++	RewriteRule ^storage/app/(cert_[^/]*|[^/]+\.(pdf|tmp|json|csv|txt|xml|docx?))$ - [F,L,NC]
++	# Manifiestos, logs y scripts.
++	RewriteRule ^(composer\.(json|lock)|package(-lock)?\.json|artisan|phpunit\.xml|vite\.config\.js|webpack\.mix\.js|tailwind\.config\.js)$ - [F,L,NC]
++	RewriteRule \.(log|sql|sh|bak|md)$ - [F,L,NC]
++	# vendor/ de Composer en la raÃ­z. /vendor/... que no exista aquÃ­ sigue yendo a public/vendor.
++	RewriteCond %{REQUEST_FILENAME} -f [OR]
++	RewriteCond %{REQUEST_FILENAME} -d
++	RewriteRule ^vendor(/|$) - [F,L,NC]
++
+ 	RewriteCond %{REQUEST_FILENAME} !-d
+ 	RewriteRule ^(.*)/$ /$1 [L,R=301]
+ 

@@ -1,0 +1,10 @@
+{
+    "name": "rnp/shortlinks",
+    "description": "Enlaces cortos, códigos QR y canales.",
+    "autoload": {
+        "psr-4": {
+            "Modules\\ShortLinks\\": "app/",
+            "Modules\\ShortLinks\\Database\\Seeders\\": "database/seeders/"
+        }
+    }
+}

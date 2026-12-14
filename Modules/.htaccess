@@ -1,0 +1,2 @@
+# Código fuente de los módulos: nunca se sirve directo (la app se publica desde la raíz).
+Require all denied

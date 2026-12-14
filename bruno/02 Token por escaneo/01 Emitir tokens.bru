@@ -1,0 +1,48 @@
+meta {
+  name: Emitir tokens
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v2/token
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenSesion}}
+}
+
+body:json {
+  {
+    "valorEscaneado": "{{valorEscaneado}}",
+    "tipo": "qr",
+    "propositos": [
+      "certificado",
+      "arbol",
+      "wallet"
+    ]
+  }
+}
+
+script:post-response {
+  const b = res.getBody();
+  if (b.tokens) {
+    bru.setVar("tokenCertificado", b.tokens.certificado);
+    bru.setVar("tokenArbol", b.tokens.arbol);
+    bru.setVar("tokenWallet", b.tokens.wallet);
+  }
+}
+
+tests {
+  test("200 con un token por proposito", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().tokens.certificado).to.be.a("string");
+    expect(res.getBody().expiraEn).to.equal(600);
+  });
+}
+
+docs {
+  Medida 2B. El servidor resuelve el DNI con qry_RecuperaDNIxQR (WS de RNP) y emite tokens opacos de 10 min y 3 usos. Necesita red al WS.
+}

@@ -1,0 +1,20 @@
+headers {
+  X-API-KEY: {{apiKey}}
+  X-Instalacion-Id: {{instalacionId}}
+}
+
+docs {
+  # RNP Movil API - pruebas del plan de remediacion (medidas 1, 2A, 2B y 4)
+
+  Requisitos:
+  1. `bruno/.env` con `API_KEY` y `BYPASS_SECRET` (los genera el script de configuracion local; ver `bruno/.env.example`).
+  2. Backend arriba: `php artisan serve --port=8000` (entorno *local-artisan*) o Apache en 8081 (entorno *local-apache*).
+  3. En el `.env` de Laravel: `MOVIL_BYPASS_HABILITADO=true`, `MOVIL_ESTRICTO_A=true`, llaves JWT en `MOVIL_JWT_*`.
+
+  Como correr: seleccionar el entorno y ejecutar las carpetas EN ORDEN con el Runner (01, 02, 03, 04).
+  Las peticiones guardan `desafio`, `tokenSesion`, `tokenSesion2`, `tokenCertificado`, `tokenArbol` y `tokenWallet`
+  como variables de ejecucion; cada `.bru` trae sus asserts en la pestana *Tests*.
+
+  Las peticiones que llegan al WS de RNP (token, certificado, arbol, wallet) necesitan red hacia `wsRNP_I`;
+  sin red responden 502 `SERVICIO_NO_DISPONIBLE` o 500.
+}

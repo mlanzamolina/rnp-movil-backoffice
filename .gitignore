@@ -1,0 +1,9 @@
+/vendor
+/node_modules
+/files
+/kodbox
+*.zip
+.env
+.phpunit.result.cache
+/storage/debugbar
+/bruno/.env
