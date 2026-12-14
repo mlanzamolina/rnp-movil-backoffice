@@ -74,7 +74,17 @@ class RnpSoapClient
             );
         }
 
-        return $this->result($respuesta->body(), $accion, $cfg['namespace']);
+        $result = $this->result($respuesta->body(), $accion, $cfg['namespace']);
+
+        // El .asmx responde HTTP 200 aunque rechace las credenciales institucionales
+        // (ErrData con TipoDeError UII). Sin este corte cada pantalla lo mostraba como
+        // "no encontrado", cuando es un problema de configuración del servidor.
+        if (trim((string) ($result->ErrData->TipoDeError ?? '')) === 'UII') {
+            $detalle = mb_substr(trim((string) ($result->ErrData->DescripcionError ?? '')), 0, 160);
+            throw new SoapRequestException("Credenciales institucionales rechazadas por '{$servicio}' al invocar {$accion}: {$detalle}", $accion);
+        }
+
+        return $result;
     }
 
     /**
