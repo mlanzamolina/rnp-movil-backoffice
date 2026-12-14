@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Http\Helpers\Api\Helpers as ApiHelpers;
+use App\Services\Movil\FirmaPeticion;
 use App\Services\Movil\SesionDispositivo;
 use App\Services\Movil\SesionException;
 use App\Services\Movil\UsoPlayIntegrity;
@@ -19,7 +20,7 @@ use Throwable;
  */
 class VerificarSesion
 {
-    public function __construct(private readonly SesionDispositivo $sesiones)
+    public function __construct(private readonly SesionDispositivo $sesiones, private readonly FirmaPeticion $firmas)
     {
     }
 
@@ -40,6 +41,22 @@ class VerificarSesion
             $instalacion = $request->header('X-Instalacion-Id');
             if ($instalacion !== null && $instalacion !== ($payload->sub ?? null)) {
                 throw new SesionException('SESION_INVALIDA', 'Sesión inválida.', 401);
+            }
+
+            // Medida 2C: la sesión quedó atada a una llave del teléfono y cada petición debe venir
+            // firmada con ella. Así un token copiado a otra herramienta no sirve.
+            if (!empty($payload->llave)) {
+                try {
+                    $this->firmas->verificar($request, (string) ($payload->plat ?? ''), (string) $payload->llave);
+                } catch (SesionException $e) {
+                    if (config('movil.firma.exigir')) {
+                        throw $e;
+                    }
+                    // Observación: la petición pasa; el rechazo ya quedó en el log (firma_rechazada).
+                    if ($e->codigo === 'FIRMA_REQUERIDA') {
+                        Log::warning('firma_faltante', ['ruta' => $request->path(), 'ip' => $request->ip()]);
+                    }
+                }
             }
 
             $request->attributes->set('dispositivo', $payload);

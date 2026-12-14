@@ -1,0 +1,54 @@
+{
+  "tiempo": 1765742400,
+  "vectores": [
+    {
+      "nombre": "GET sin consulta",
+      "method": "GET",
+      "url": "https://apptest.rnp.hn/api/v2/obtenerNoticias",
+      "body": null,
+      "canonica": "RNP1\nGET\n/api/v2/obtenerNoticias\n\n1765742400\n-"
+    },
+    {
+      "nombre": "GET con consulta desordenada, + y caracteres reservados",
+      "method": "get",
+      "url": "https://apptest.rnp.hn/api/v2/obtenerNoticias?page=2&categoria=Registro+civil&q=%C3%B1and%C3%BA%20(x)*!'&vacio=&suelto",
+      "body": null,
+      "canonica": "RNP1\nGET\n/api/v2/obtenerNoticias\ncategoria=Registro%20civil&page=2&q=%C3%B1and%C3%BA%20%28x%29%2A%21%27&suelto=&vacio=\n1765742400\n-"
+    },
+    {
+      "nombre": "POST JSON",
+      "method": "POST",
+      "url": "https://apptest.rnp.hn/api/v2/obtenerCiudadano",
+      "body": "{\"DNICiudadano\":\"0101199900270\",\"DNIPadre\":\"\",\"DNIMadre\":\"\"}",
+      "canonica": "RNP1\nPOST\n/api/v2/obtenerCiudadano\n\n1765742400\nd5b4d9992fb669a4ad965853c23d43a265cf8dc00904959c5e3af2531ba27633"
+    },
+    {
+      "nombre": "POST JSON con acentos y salto de línea",
+      "method": "POST",
+      "url": "https://app.rnp.hn/api/v2/ticket_create",
+      "body": "{\"nombre\":\"José Ñandú\",\"nota\":\"línea 1\\nlínea 2 ✓\"}",
+      "canonica": "RNP1\nPOST\n/api/v2/ticket_create\n\n1765742400\nda8213a31842aab8e947cf3b7587491e52cb3fffad007b4e16f0a71558c92e0f"
+    },
+    {
+      "nombre": "ruta con caracteres codificados",
+      "method": "GET",
+      "url": "https://apptest.rnp.hn/api/v2/obtenerValorParametro/Clave%20Diagn%C3%B3stico",
+      "body": null,
+      "canonica": "RNP1\nGET\n/api/v2/obtenerValorParametro/Clave Diagnóstico\n\n1765742400\n-"
+    },
+    {
+      "nombre": "parámetros de arreglo como los manda axios",
+      "method": "GET",
+      "url": "https://apptest.rnp.hn/api/v2/x?a%5B%5D=2&a%5B%5D=1&b=1",
+      "body": null,
+      "canonica": "RNP1\nGET\n/api/v2/x\na%5B%5D=1&a%5B%5D=2&b=1\n1765742400\n-"
+    },
+    {
+      "nombre": "DNI en la ruta",
+      "method": "GET",
+      "url": "https://apptest.rnp.hn/api/v2/obtenerTraslado/0801199912345",
+      "body": null,
+      "canonica": "RNP1\nGET\n/api/v2/obtenerTraslado/0801199912345\n\n1765742400\n-"
+    }
+  ]
+}

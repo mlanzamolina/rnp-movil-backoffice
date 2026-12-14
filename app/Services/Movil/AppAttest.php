@@ -14,8 +14,11 @@ class AppAttest
 {
     private const OID_NONCE = '1.2.840.113635.100.8.2';
 
-    /** Primera vez por instalación: valida el attestation y guarda la llave pública. */
-    public function registrar(string $keyId, string $attestationB64, string $desafio, ?string $instalacionId): void
+    /**
+     * Primera vez por instalación: valida el attestation y guarda la llave pública.
+     * @return string llave pública (PEM), con la que queda atada la sesión
+     */
+    public function registrar(string $keyId, string $attestationB64, string $desafio, ?string $instalacionId): string
     {
         $cfg = config('movil.app_attest');
         $att = $this->cbor($attestationB64);
@@ -70,10 +73,15 @@ class AppAttest
             ['key_id' => $keyId],
             ['llave_publica' => $detalle['key'], 'contador' => 0, 'instalacion_id' => $instalacionId],
         );
+
+        return $detalle['key'];
     }
 
-    /** Veces siguientes: firma de SHA256(authenticatorData || SHA256(desafío)) y contador creciente. */
-    public function verificarAssertion(string $keyId, string $assertionB64, string $desafio): void
+    /**
+     * Veces siguientes: firma de SHA256(authenticatorData || SHA256(desafío)) y contador creciente.
+     * @return string llave pública (PEM), con la que queda atada la sesión
+     */
+    public function verificarAssertion(string $keyId, string $assertionB64, string $desafio): string
     {
         $llave = AppAttestLlave::find($keyId);
         $this->exigir($llave !== null, 'llave_desconocida');
@@ -94,6 +102,31 @@ class AppAttest
         $contador = unpack('N', substr($as['authenticatorData'], 33, 4))[1];
         $this->exigir($contador > $llave->contador, 'contador');
         $llave->update(['contador' => $contador]);
+
+        return $llave->llave_publica;
+    }
+
+    /**
+     * Firma por petición (Medida 2C): assertion sobre un texto cualquiera con la llave de la sesión.
+     * No toca el contador: las peticiones van en paralelo y llegan desordenadas.
+     */
+    public function assertionValida(string $llavePem, string $assertionBin, string $mensaje): bool
+    {
+        try {
+            $as = Cbor::decodificar($assertionBin);
+        } catch (Throwable) {
+            return false;
+        }
+        if (!is_array($as) || !is_string($as['signature'] ?? null) || !is_string($as['authenticatorData'] ?? null) || strlen($as['authenticatorData']) < 37) {
+            return false;
+        }
+
+        $nonce = hash('sha256', $as['authenticatorData'] . hash('sha256', $mensaje, true), true);
+        $llave = openssl_pkey_get_public($llavePem);
+
+        return $llave !== false
+            && openssl_verify($nonce, $as['signature'], $llave, OPENSSL_ALGO_SHA256) === 1
+            && hash_equals(hash('sha256', (string) config('movil.app_attest.app_id'), true), substr($as['authenticatorData'], 0, 32));
     }
 
     private function cbor(string $b64): array
