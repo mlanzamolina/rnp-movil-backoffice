@@ -31,13 +31,14 @@ class SesionDispositivo
         return (bool) Cache::pull("desafio:$desafio");
     }
 
-    public function emitir(string $instalacionId, string $plataforma, string $version): array
+    /** @param string|null $llavePem llave pública del teléfono; con ella cada petición debe venir firmada (Medida 2C). */
+    public function emitir(string $instalacionId, string $plataforma, string $version, ?string $llavePem = null): array
     {
         $ahora = time();
         $duracion = (int) config('movil.sesion.duracion');
         $jti = (string) Str::uuid();
 
-        $token = JWT::encode([
+        $token = JWT::encode(($llavePem === null ? [] : ['fir' => 1]) + [
             'iss' => config('movil.jwt.iss'),
             'aud' => config('movil.jwt.aud'),
             'sub' => $instalacionId,
@@ -48,7 +49,7 @@ class SesionDispositivo
             'jti' => $jti,
         ], $this->leer(config('movil.jwt.privada')), 'ES256', config('movil.jwt.kid'));
 
-        Cache::put("jti:$jti", $instalacionId, $duracion);
+        Cache::put("jti:$jti", $llavePem === null ? $instalacionId : ['sub' => $instalacionId, 'llave' => $llavePem], $duracion);
 
         // jti: solo para el log del servidor; no se devuelve a la app.
         return ['tokenSesion' => $token, 'expiraEn' => $duracion, 'jti' => $jti];
@@ -70,9 +71,16 @@ class SesionDispositivo
             throw new SesionException('SESION_INVALIDA', 'Sesión inválida.', 401);
         }
 
+        $guardado = Cache::get('jti:' . ($payload->jti ?? ''));
         if (($payload->iss ?? null) !== config('movil.jwt.iss')
             || ($payload->aud ?? null) !== config('movil.jwt.aud')
-            || !Cache::has('jti:' . ($payload->jti ?? ''))) {
+            || $guardado === null) {
+            throw new SesionException('SESION_INVALIDA', 'Sesión inválida.', 401);
+        }
+
+        // Llave del teléfono con la que quedó atada la sesión. No es un claim: sale del servidor.
+        $payload->llave = is_array($guardado) ? ($guardado['llave'] ?? null) : null;
+        if (!empty($payload->fir) && !$payload->llave) {
             throw new SesionException('SESION_INVALIDA', 'Sesión inválida.', 401);
         }
 

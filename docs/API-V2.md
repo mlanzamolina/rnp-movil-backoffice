@@ -21,6 +21,10 @@ límite por instalación) y `Authorization: Bearer <tokenSesion>` (sesión de di
 obligatorio solo cuando el nivel está en modo estricto). Las consultas por token llevan
 además `X-Token-Consulta`.
 
+**Firma por petición (`X-Firma`, `X-Firma-Tiempo`):** cuando la sesión quedó atada a la
+llave del teléfono (`firma: true` al crearla), cada petición con `Authorization` debe
+traer además la firma de su texto canónico. Ver la sección 3.
+
 **Encabezado opcional `X-Diagnostico`:** cuando la app no logra crear la sesión, sus
 peticiones salen sin `Authorization` y con el código corto del motivo (por ejemplo
 `E103-16`; la tabla está en `docs/CODIGOS-DIAGNOSTICO.md` del repositorio de la app). El
@@ -44,6 +48,7 @@ y wallet.
 | 400 | `SOLICITUD_INVALIDA`, `DESAFIO_INVALIDO`, `VALOR_NO_VALIDO` | Validación de parámetros (primer mensaje) |
 | 401 | `NO_AUTORIZADO` | X-API-KEY ausente, inválida o expirada |
 | 401 | `SESION_REQUERIDA`, `SESION_EXPIRADA`, `SESION_INVALIDA`, `TOKEN_EXPIRADO`, `TOKEN_INVALIDO` | Sesión de dispositivo / token de consulta |
+| 401 | `FIRMA_REQUERIDA`, `FIRMA_INVALIDA` | Firma por petición: falta, o no corresponde a la llave de la sesión, a la petición o a la hora |
 | 403 | `PERMISO_DENEGADO` | La llave no tiene la ruta o no es de esta versión |
 | 403 | `ATESTACION_FALLIDA`, `PROPOSITO_INCORRECTO` | Atestación / token de otro propósito |
 | 404 | `NO_ENCONTRADO`, `IDENTIDAD_NO_ENCONTRADA`, `SIN_CERTIFICADO` | Recurso, DNI o PDF inexistente; `{dni}` que no tiene 13 dígitos |
@@ -83,6 +88,38 @@ Móvil.
 El detalle de cada paso (cuerpos, respuestas, errores) está en la carpeta 00 de la
 colección Postman.
 
+**Firma por petición (Medida 2C).** Un token de sesión solo prueba que alguien lo tiene:
+copiado a Postman o a un script seguiría sirviendo hasta vencer. Para cerrarlo, la sesión
+queda atada a una llave P-256 que vive en el hardware del teléfono y no se puede exportar,
+y cada petición va firmada con ella.
+
+- **Android:** la app crea la llave en el Keystore y manda su parte pública
+  (`atestacion.llavePublica`, SubjectPublicKeyInfo DER en base64). El `requestHash` de
+  Play Integrity pasa a ser `SHA-256("desafio.llavePublica")`: el veredicto de Google
+  queda atado a esa llave. Firma: ECDSA-SHA256 en DER.
+- **iOS:** la llave es la de App Attest, ya validada con Apple al registrarla. Firma: una
+  assertion de App Attest sobre el mismo texto.
+- **Respuesta de `dispositivo/sesion`:** agrega `firma` (la sesión exige firma) y
+  `horaServidor` (segundos Unix; la app la usa para `X-Firma-Tiempo` aunque el reloj del
+  teléfono esté mal).
+- **Encabezados por petición:** `X-Firma-Tiempo` (segundos Unix) y `X-Firma` (base64).
+- **Texto firmado**, una línea por dato: `RNP1`, método, ruta decodificada, consulta
+  (pares decodificados, codificados con RFC 3986 y ordenados), `X-Firma-Tiempo` y SHA-256
+  en hex del cuerpo (`-` sin cuerpo o en multipart). Lo arma
+  `App\Services\Movil\FirmaPeticion::canonica`; los vectores compartidos con la app están
+  en `tests/Fixtures/firma-vectores.json`.
+- **Verificación:** `VerificarSesion` la hace después de validar el token. La hora debe
+  estar dentro de `MOVIL_FIRMA_VENTANA` segundos (120). No se guarda estado por petición.
+- **Modo:** `MOVIL_FIRMA_EXIGIR` o "Exigir firma por petición" en el panel. Apagado, se
+  verifica y solo se registra (`firma_rechazada`, `firma_faltante` en `laravel.log`).
+  Encendido, sin firma válida responde 401 y a un build que no manda llave le responde
+  426 `ACTUALIZAR_APP` al pedir sesión. Las llaves exentas de sesión y el bypass de
+  apptest no firman.
+
+Límite de esta medida: prueba que la petición salió de una instalación genuina de la app.
+No impide que alguien manipule su propio teléfono para usar la app como intermediaria;
+para eso siguen los límites por instalación y las alertas.
+
 **Cuota de Play Integrity.** Cada sesión de Android gasta una verificación en los
 servidores de Google, que por defecto permite 10.000 al día por proyecto (y otras 10.000
 peticiones de token desde los teléfonos, en una bolsa aparte). El backend cuenta las
@@ -103,6 +140,8 @@ de cuota se pide a Google y luego se ajusta `MOVIL_PLAY_CUOTA_DIARIA` en el `.en
 - `app/Services/Soap/RnpSoapClient.php`: único punto SOAP → REST; servicios en
   `config/soap.php` (`principal`, `barrios`, `kiosko`, `huella`).
 - `bootstrap/app.php`: conversión de excepciones al contrato de error por versión.
+- `app/Services/Movil/FirmaPeticion.php`: texto canónico y verificación de la firma por
+  petición; `SesionDispositivo` guarda la llave junto al `jti`.
 - `app/Http/Middleware/ValidateApiKey.php`: llave, versión, permisos por nombre de ruta y
   bitácora sin secretos ni Base64.
 - `resources/postman/endpoints.php`: explicación y datos de prueba de cada endpoint;

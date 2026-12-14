@@ -47,6 +47,14 @@ return [
         'duracion' => (int) env('MOVIL_SESION_SEGUNDOS', 1800),  // 30 min
     ],
 
+    // Medida 2C: firma por petición con una llave del hardware del teléfono (Android Keystore / App Attest).
+    // exigir = false: la firma se verifica y solo se registra; true: sin llave no hay sesión y sin firma
+    // válida no hay respuesta (un token copiado a otra herramienta no sirve).
+    'firma' => [
+        'exigir' => (bool) env('MOVIL_FIRMA_EXIGIR', false),
+        'ventana_segundos' => (int) env('MOVIL_FIRMA_VENTANA', 120),
+    ],
+
     'jwt' => [
         'iss' => env('MOVIL_JWT_ISS', parse_url((string) env('APP_URL'), PHP_URL_HOST) ?: 'app.rnp.hn'),
         'aud' => 'api-movil',

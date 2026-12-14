@@ -20,6 +20,8 @@ final class AjustesMovil
         'movil_version_minima' => ['version_minima', 'string', 'Versión mínima de la app', 'Menor a esto responde 426 ACTUALIZAR_APP.'],
         'movil_exentos_sesion' => ['exentos_sesion', 'lista', 'API keys exentas de sesión', 'Nombres (app_name) separados por coma, p. ej. kioskos.'],
         'movil_sesion_duracion' => ['sesion.duracion', 'int', 'Duración de la sesión (segundos)', '1800 = 30 minutos.'],
+        'movil_firma_exigir' => ['firma.exigir', 'bool', 'Exigir firma por petición', 'Cada petición firmada con la llave del teléfono: un token copiado no sirve fuera de la app.'],
+        'movil_firma_ventana' => ['firma.ventana_segundos', 'int', 'Firma: tolerancia de reloj (segundos)', '120 = dos minutos de diferencia entre la hora de la petición y la del servidor.'],
 
         'movil_limite_a_inst' => ['limites.nivel-a.0', 'int', 'Nivel A: por instalación / min', ''],
         'movil_limite_a_ip' => ['limites.nivel-a.1', 'int', 'Nivel A: por IP / min', ''],
@@ -72,7 +74,7 @@ final class AjustesMovil
     /** Secciones del formulario del panel: id => [título, descripción, icono tabler, campos]. */
     public const SECCIONES = [
         'modo' => ['Modo y versión', 'Nivel A = datos personales por DNI, B = escritura, C = catálogos. En observación solo se registra; en estricto se bloquea.', 'ti ti-shield-lock',
-            ['movil_estricto_a', 'movil_estricto_b', 'movil_estricto_c', 'movil_version_minima', 'movil_exentos_sesion', 'movil_sesion_duracion']],
+            ['movil_estricto_a', 'movil_estricto_b', 'movil_estricto_c', 'movil_firma_exigir', 'movil_firma_ventana', 'movil_version_minima', 'movil_exentos_sesion', 'movil_sesion_duracion']],
         'limites' => ['Límites de peticiones', 'Peticiones por minuto por instalación (X-Instalacion-Id) y por IP. Al superarlas la API responde 429 con Retry-After.', 'ti ti-gauge',
             ['movil_limite_a_inst', 'movil_limite_a_ip', 'movil_limite_b_inst', 'movil_limite_b_ip', 'movil_limite_c_inst', 'movil_limite_c_ip', 'movil_limite_desafio', 'movil_limite_sesion_inst', 'movil_limite_sesion_ip', 'movil_limite_token_min', 'movil_limite_token_hora']],
         'jwt' => ['Sesión de dispositivo (JWT)', 'Llaves ES256 con las que se firman las sesiones. Para rotar: nuevo kid y nuevas llaves; la anterior queda aceptada una hora.', 'ti ti-key',
@@ -109,6 +111,8 @@ final class AjustesMovil
         'movil_estricto_b' => ['1', 'Escritura: evita envíos masivos desde fuera de la app.'],
         'movil_estricto_c' => ['0', 'Catálogos sin datos personales; la app sigue mostrando pantallas públicas aunque falle la sesión.'],
         'movil_sesion_duracion' => ['1800', '30 minutos: renueva sin molestar y acota el uso de un JWT robado.'],
+        'movil_firma_exigir' => ['1', 'Sin firma del teléfono un token copiado se puede usar desde cualquier herramienta. Activar cuando el build que firma esté en tiendas.'],
+        'movil_firma_ventana' => ['120', 'Dos minutos cubren el retraso de red; la app corrige su reloj con la hora del servidor.'],
         'movil_limite_a_inst' => ['10', 'Plan de remediación, medida 1.'],
         'movil_limite_a_ip' => ['30', 'Plan de remediación, medida 1.'],
         'movil_limite_b_inst' => ['5', 'Plan de remediación, medida 1.'],
@@ -191,6 +195,8 @@ final class AjustesMovil
         return [
             ['Valores recomendados', $difieren ? 'Por revisar: ' . implode(', ', $difieren) : 'todos en uso', $difieren ? 'aviso' : null],
             ['Modo por nivel', 'A ' . $modo('A') . ' · B ' . $modo('B') . ' · C ' . $modo('C'), null],
+            // ?? false: con la configuración en caché de antes de este cambio la clave aún no existe.
+            ['Firma por petición', ($c['firma']['exigir'] ?? false) ? 'exigida' : 'observación (se verifica y solo se registra)', null],
             ['Versión mínima de la app', (string) $c['version_minima'], null],
             ['API keys exentas de sesión', implode(', ', $c['exentos_sesion']) ?: '(ninguna)', null],
             ['Llave privada JWT', ...$archivo($c['jwt']['privada'])],

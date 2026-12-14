@@ -12,7 +12,11 @@ use Throwable;
 /** Medida 2A (Android): decodifica el veredicto con la API de Play Integrity. */
 class PlayIntegrity
 {
-    public function verificar(string $integrityToken, string $desafio): void
+    /**
+     * @param string|null $llavePublica llave del teléfono (SPKI en base64) tal como la mandó la app. Va dentro
+     *                                  del requestHash: el veredicto de Google queda atado a esa llave.
+     */
+    public function verificar(string $integrityToken, string $desafio, ?string $llavePublica = null): void
     {
         $cfg = config('movil.play_integrity');
 
@@ -51,8 +55,9 @@ class PlayIntegrity
         $veredicto = $respuesta->getTokenPayloadExternal();
         $detalle = $veredicto->getRequestDetails();
 
-        // La app manda requestHash = SHA-256(desafío); se acepta hex o base64url.
-        $hash = hash('sha256', $desafio, true);
+        // La app manda requestHash = SHA-256(desafío), o SHA-256(desafío.llavePublica) si firma sus
+        // peticiones (Medida 2C); se acepta hex o base64url.
+        $hash = hash('sha256', $llavePublica === null ? $desafio : $desafio . '.' . $llavePublica, true);
         $this->exigir(in_array($detalle?->getRequestHash(), [bin2hex($hash), SesionDispositivo::base64url($hash)], true), 'requestHash');
         $this->exigir($detalle?->getRequestPackageName() === $cfg['package'], 'package');
         $this->exigir(abs(time() * 1000 - (int) $detalle?->getTimestampMillis()) <= $cfg['ventana_segundos'] * 1000, 'timestamp');
