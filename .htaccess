@@ -1,0 +1,54 @@
+<IfModule mod_rewrite.c>
+	<Files .env>
+	    Order allow,deny
+	    Deny from all
+	</Files>
+	# Diagnósticos (phpinfo, IP del servidor, prueba de Oracle), también dentro de public/.
+	<FilesMatch "^(info|ip|test_oci)\.php$">
+	    Order allow,deny
+	    Deny from all
+	</FilesMatch>
+	<IfModule mod_negotiation.c>
+	Options -MultiViews
+	</IfModule>
+
+	RewriteEngine On
+
+	# Pasar Authorization: Bearer a PHP (sesion de dispositivo RNP MOVIL)
+	RewriteCond %{HTTP:Authorization} .
+	RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+	# Archivos internos: 403. La app se publica desde la raíz del proyecto, así que sin
+	# esto se descargaban .git, logs, sesiones, vendor/ y se ejecutaban scripts sueltos.
+	# Ocultos (.git, .env, .gitignore...), salvo .well-known (certificados).
+	RewriteRule (^|/)\.(?!well-known/) - [F,L]
+	# Código, configuración y documentación interna.
+	RewriteRule ^(app|bootstrap|config|database|resources|routes|tests|docs|bruno|Instalaciones_sh)(/|$) - [F,L,NC]
+	# storage/: logs, sesiones, caché, debugbar y temporales. storage/app sigue sirviendo
+	# logos, avatares y documentos que el panel enlaza con Storage::url().
+	RewriteRule ^storage/(framework|logs|debugbar|tmp|installed)(/|$) - [F,L,NC]
+	# storage/app solo de uso interno: certificados y pases de Wallet, credenciales de Google,
+	# temporales; y archivos sueltos en su raíz (certificados en proceso cert_*, PDFs).
+	RewriteRule ^storage/app/(wallet|google-json-file|google-calendar|sample|tmp|mpdf_tmp[^/]*|shortlinks)(/|$) - [F,L,NC]
+	RewriteRule ^storage/app/(cert_[^/]*|[^/]+\.(pdf|tmp|json|csv|txt|xml|docx?))$ - [F,L,NC]
+	# Manifiestos, logs y scripts.
+	RewriteRule ^(composer\.(json|lock)|package(-lock)?\.json|artisan|phpunit\.xml|vite\.config\.js|webpack\.mix\.js|tailwind\.config\.js)$ - [F,L,NC]
+	RewriteRule \.(log|sql|sh|bak|md)$ - [F,L,NC]
+	# vendor/ de Composer en la raíz. /vendor/... que no exista aquí sigue yendo a public/vendor.
+	RewriteCond %{REQUEST_FILENAME} -f [OR]
+	RewriteCond %{REQUEST_FILENAME} -d
+	RewriteRule ^vendor(/|$) - [F,L,NC]
+
+	RewriteCond %{REQUEST_FILENAME} !-d
+	RewriteRule ^(.*)/$ /$1 [L,R=301]
+
+	RewriteCond %{REQUEST_URI} !(\.css|\.js|\.png|\.jpg|\.gif|robots\.txt|\.woff2|\.svg|\.map)$ [NC]
+	RewriteCond %{REQUEST_FILENAME} !-d
+	RewriteCond %{REQUEST_FILENAME} !-f
+	RewriteRule ^ index.php [L]
+
+	RewriteCond %{REQUEST_FILENAME} !-d
+	RewriteCond %{REQUEST_FILENAME} !-f
+	RewriteCond %{REQUEST_URI} !^/public/
+	RewriteRule ^(css|js|images|assets|plugins|uploads|vendor|installer)/(.*)$ public/$1/$2 [L,NC]
+</IfModule>
