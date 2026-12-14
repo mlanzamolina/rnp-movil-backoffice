@@ -68,6 +68,9 @@ return [
         'cuenta_servicio' => trim((string) env('MOVIL_PLAY_INTEGRITY_JSON', env('GOOGLE_WALLET_SERVICE_ACCOUNT_JSON', "$secretos/play-integrity.json"))),
         'exigir_licencia' => (bool) env('MOVIL_PLAY_EXIGIR_LICENCIA', false),
         'ventana_segundos' => 300,
+        // Verificaciones por día que Google permite al proyecto (10.000 por defecto). Subirlo
+        // aquí cuando Google apruebe un aumento; solo afecta el seguimiento y las alertas.
+        'cuota_diaria' => (int) env('MOVIL_PLAY_CUOTA_DIARIA', 10000),
     ],
 
     'app_attest' => [
@@ -113,5 +116,7 @@ return [
         'atestacion_fallida_hora' => 20,
         'sesion_requerida_hora' => 100,
         'ips_por_instalacion_hora' => 5,
+        // Aviso cuando las verificaciones de Play Integrity del día pasan este porcentaje de la cuota.
+        'cuota_play_porcentaje' => 80,
     ],
 ];

@@ -21,6 +21,12 @@ límite por instalación) y `Authorization: Bearer <tokenSesion>` (sesión de di
 obligatorio solo cuando el nivel está en modo estricto). Las consultas por token llevan
 además `X-Token-Consulta`.
 
+**Encabezado opcional `X-Diagnostico`:** cuando la app no logra crear la sesión, sus
+peticiones salen sin `Authorization` y con el código corto del motivo (por ejemplo
+`E103-16`; la tabla está en `docs/CODIGOS-DIAGNOSTICO.md` del repositorio de la app). El
+servidor lo anota como `sesion_no_creada` en `laravel.log`, una vez al día por IP y
+código, y cuenta los `E103-16` (cuota de Play Integrity agotada en el teléfono).
+
 **Respuesta de éxito**, idéntica en v1 y v2:
 
 ```json
@@ -45,6 +51,7 @@ y wallet.
 | 426 | `ACTUALIZAR_APP` | Versión menor a la mínima |
 | 429 | `LIMITE_EXCEDIDO` (+ `Retry-After`) | Límite por instalación o IP |
 | 502 | `SERVICIO_NO_DISPONIBLE`, `CORREO_NO_ENVIADO` | Web service del RNP o SMTP caídos |
+| 503 | `VERIFICACION_NO_DISPONIBLE` | `dispositivo/sesion`: Google no pudo verificar la atestación (cuota diaria de Play Integrity agotada o servicio caído) |
 
 En v1 los errores conservan sus formas históricas: `{"error": "..."}` con 500 para el
 web service y `{"data": null, "message": {"error": [...]}}` con 422 para validación y
@@ -75,6 +82,17 @@ Móvil.
 
 El detalle de cada paso (cuerpos, respuestas, errores) está en la carpeta 00 de la
 colección Postman.
+
+**Cuota de Play Integrity.** Cada sesión de Android gasta una verificación en los
+servidores de Google, que por defecto permite 10.000 al día por proyecto (y otras 10.000
+peticiones de token desde los teléfonos, en una bolsa aparte). El backend cuenta las
+verificaciones del día (`App\Services\Movil\UsoPlayIntegrity`, en caché, aproximado) y
+las muestra en Seguridad API Móvil, tarjeta "Cuota diaria de Play Integrity": disponibles,
+usadas, límite y hora de reinicio (medianoche del Pacífico, mostrada en hora de Honduras).
+`movil:alertas` avisa al pasar el 80 % y cuando Google rechaza por cuota. Si Google
+rechaza, queda `play_integrity_cuota` en `laravel.log` y la app recibe 503
+`VERIFICACION_NO_DISPONIBLE`. La cifra oficial está en Google Cloud Console; el aumento
+de cuota se pide a Google y luego se ajusta `MOVIL_PLAY_CUOTA_DIARIA` en el `.env`.
 
 ## 4. Estructura del código
 

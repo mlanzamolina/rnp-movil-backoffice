@@ -182,6 +182,11 @@ final class AjustesMovil
         $bypassArchivo = class_exists(BypassPruebas::class);
 
         $difieren = self::difierenDeRecomendado();
+        $uso = UsoPlayIntegrity::hoy();
+        // ?? 80: con la configuración en caché de antes de este cambio la clave aún no existe.
+        $usoAlto = $uso['porcentaje'] >= (int) ($c['alertas']['cuota_play_porcentaje'] ?? 80);
+        // Las etiquetas de estado son de archivos (encontrado / falta); aquí solo aplica "revisar".
+        $estadoCuota = $usoAlto || $uso['cuota_servidor'] > 0 || $uso['cuota_telefono'] > 0 ? 'aviso' : null;
 
         return [
             ['Valores recomendados', $difieren ? 'Por revisar: ' . implode(', ', $difieren) : 'todos en uso', $difieren ? 'aviso' : null],
@@ -191,6 +196,8 @@ final class AjustesMovil
             ['Llave privada JWT', ...$archivo($c['jwt']['privada'])],
             ['Llave pública JWT', ...$archivo($c['jwt']['publica'])],
             ['Cuenta de servicio Play Integrity', ...$archivo($c['play_integrity']['cuenta_servicio'])],
+            ['Play Integrity hoy (aprox.)', "{$uso['disponibles']} disponibles de {$uso['limite']} · usadas {$uso['verificaciones']} ({$uso['porcentaje']} %) · rechazos por cuota: {$uso['cuota_servidor']} en servidor, {$uso['cuota_telefono']} en teléfonos · reinicia {$uso['reinicio']->format('d-m H:i')}",
+                $estadoCuota],
             ['App ID de App Attest', $c['app_attest']['app_id'] ?: 'falta Team ID o App ID', $c['app_attest']['app_id'] ? null : 'error'],
             ['Raíz Apple App Attestation', ...$archivo($c['app_attest']['root_ca'])],
             ['Bypass de pruebas', ($c['bypass']['habilitado'] ? 'habilitado (' . count($c['bypass']['instalaciones']) . ' instalaciones)' : 'deshabilitado') . ' · archivo ' . ($bypassArchivo ? 'presente' : 'ausente'),

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\ApiLog;
+use App\Services\Movil\UsoPlayIntegrity;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -51,6 +52,16 @@ class MovilAlertas extends Command
             ->each(function ($r) use (&$alertas) {
                 $alertas[] = "instalación {$r->instalacion_id} creó sesiones desde {$r->n} IP distintas";
             });
+
+        $uso = UsoPlayIntegrity::hoy();
+        if ($uso['cuota_servidor'] > 0) {
+            $alertas[] = "Play Integrity: Google rechazó {$uso['cuota_servidor']} verificaciones hoy por cuota agotada; los teléfonos Android no pueden crear sesión";
+        } elseif ($uso['porcentaje'] >= ($u['cuota_play_porcentaje'] ?? 80)) {
+            $alertas[] = "Play Integrity: {$uso['verificaciones']} de {$uso['limite']} verificaciones usadas hoy ({$uso['porcentaje']} %); quedan {$uso['disponibles']} hasta las {$uso['reinicio']->format('H:i')}";
+        }
+        if ($uso['cuota_telefono'] > 0) {
+            $alertas[] = "Play Integrity: {$uso['cuota_telefono']} IP reportaron cuota agotada en el teléfono (código E103-16)";
+        }
 
         if (!$alertas) {
             $this->info('Sin anomalías.');
