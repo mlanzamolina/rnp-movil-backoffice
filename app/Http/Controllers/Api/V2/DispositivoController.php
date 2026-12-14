@@ -54,6 +54,7 @@ class DispositivoController extends Controller
             }
         } catch (SesionException $e) {
             Log::warning('atestacion_fallida', [
+                'codigo' => $e->codigo,
                 'instalacionId' => $request->input('instalacionId'),
                 'plataforma' => $request->input('plataforma'),
                 'ip' => $request->ip(),
@@ -67,11 +68,12 @@ class DispositivoController extends Controller
             'instalacionId' => $request->input('instalacionId'),
             'plataforma' => $request->input('plataforma'),
             'version' => $request->input('appVersion'),
+            'jti' => $sesion['jti'],
             'ip' => $request->ip(),
             'bypass' => $bypass,
         ]);
 
-        return response()->json($sesion);
+        return response()->json(['tokenSesion' => $sesion['tokenSesion'], 'expiraEn' => $sesion['expiraEn']]);
     }
 
     /** @throws SesionException */

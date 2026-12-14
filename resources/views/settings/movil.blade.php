@@ -43,6 +43,9 @@
                 <a href="#movil-estado" class="border-0 list-group-item list-group-item-action">
                     <i class="ti ti-activity me-2"></i>{{ __('Estado actual') }}
                 </a>
+                <a href="#movil-cuota-play" class="border-0 list-group-item list-group-item-action">
+                    <i class="ti ti-gauge me-2"></i>{{ __('Cuota de Play Integrity') }}
+                </a>
                 @foreach (AjustesMovil::SECCIONES as $id => [$titulo, , $icono])
                     <a href="#movil-{{ $id }}" class="border-0 list-group-item list-group-item-action">
                         <i class="{{ $icono }} me-2"></i>{{ __($titulo) }}
@@ -87,6 +90,75 @@
                         </div>
                     @endforeach
                 </div>
+            </div>
+        </div>
+
+        {{-- Uso diario de Play Integrity --}}
+        @php
+            $usoPlay = \App\Services\Movil\UsoPlayIntegrity::hoy();
+            $umbralPlay = (int) config('movil.alertas.cuota_play_porcentaje', 80);
+            $cuotaAgotadaPlay = $usoPlay['cuota_servidor'] > 0 || $usoPlay['disponibles'] === 0;
+            $colorPlay = $cuotaAgotadaPlay ? 'danger' : ($usoPlay['porcentaje'] >= $umbralPlay ? 'warning' : 'success');
+        @endphp
+        <div class="card" id="movil-cuota-play">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h5 class="mb-0"><i class="ti ti-gauge me-2 text-primary"></i>{{ __('Cuota diaria de Play Integrity') }}</h5>
+                <span class="badge bg-{{ $colorPlay }}">{{ $usoPlay['porcentaje'] }} % {{ __('usado') }}</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-2 text-center mb-3">
+                    <div class="col-6 col-md-3">
+                        <div class="p-2 rounded border h-100">
+                            <div class="small text-muted">{{ __('Disponibles hoy') }}</div>
+                            <div class="h4 mb-0 text-{{ $colorPlay }}">{{ number_format($usoPlay['disponibles']) }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="p-2 rounded border h-100">
+                            <div class="small text-muted">{{ __('Usadas hoy') }}</div>
+                            <div class="h4 mb-0">{{ number_format($usoPlay['verificaciones']) }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="p-2 rounded border h-100">
+                            <div class="small text-muted">{{ __('Límite diario') }}</div>
+                            <div class="h4 mb-0">{{ number_format($usoPlay['limite']) }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="p-2 rounded border h-100">
+                            <div class="small text-muted">{{ __('Se reinicia') }}</div>
+                            <div class="h4 mb-0">{{ $usoPlay['reinicio']->format('H:i') }}</div>
+                            <div class="small text-muted">{{ $usoPlay['reinicio']->format('d-m-Y') }} · {{ __('hora de Honduras') }}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="progress mb-3" style="height: 10px;" role="progressbar" aria-valuenow="{{ $usoPlay['porcentaje'] }}" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar bg-{{ $colorPlay }}" style="width: {{ $usoPlay['porcentaje'] }}%"></div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-start p-2 rounded border h-100">
+                            <div class="flex-grow-1">
+                                <div class="small text-muted">{{ __('Rechazos de Google por cuota (servidor)') }}</div>
+                                <div>{{ number_format($usoPlay['cuota_servidor']) }}</div>
+                            </div>
+                            <span class="badge bg-{{ $usoPlay['cuota_servidor'] > 0 ? 'danger' : 'success' }} ms-2 mt-1">{{ $usoPlay['cuota_servidor'] > 0 ? __('Agotada') : 'OK' }}</span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-start p-2 rounded border h-100">
+                            <div class="flex-grow-1">
+                                <div class="small text-muted">{{ __('IP que reportaron cuota agotada en el teléfono (E103-16)') }}</div>
+                                <div>{{ number_format($usoPlay['cuota_telefono']) }}</div>
+                            </div>
+                            <span class="badge bg-{{ $usoPlay['cuota_telefono'] > 0 ? 'warning' : 'success' }} ms-2 mt-1">{{ $usoPlay['cuota_telefono'] > 0 ? __('Revisar') : 'OK' }}</span>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">
+                    {{ __('Cada sesión que crea un teléfono Android gasta una verificación en los servidores de Google. El conteo es de este servidor y es aproximado; la cifra oficial está en Google Cloud Console. Google no publica la hora de reinicio de Play Integrity: se muestra la de las cuotas diarias de Google Cloud, medianoche del Pacífico. Si Google aprueba un aumento, actualice MOVIL_PLAY_CUOTA_DIARIA en el .env.') }}
+                </p>
             </div>
         </div>
 

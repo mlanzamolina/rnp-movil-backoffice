@@ -50,7 +50,8 @@ class SesionDispositivo
 
         Cache::put("jti:$jti", $instalacionId, $duracion);
 
-        return ['tokenSesion' => $token, 'expiraEn' => $duracion];
+        // jti: solo para el log del servidor; no se devuelve a la app.
+        return ['tokenSesion' => $token, 'expiraEn' => $duracion, 'jti' => $jti];
     }
 
     /** @throws SesionException */
