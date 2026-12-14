@@ -14,6 +14,8 @@ class ApiLog extends Model
         'service_name',
         'user_agent',
         'api_key',
+        'instalacion_id',
+        'sujeto_hash',
         'request_data',
         'message',
         'status',

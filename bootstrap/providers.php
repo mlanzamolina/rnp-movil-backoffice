@@ -47,6 +47,7 @@ return [
         App\Providers\RouteServiceProvider::class,
         App\Providers\TelescopeServiceProvider::class,
         App\Providers\UtilityFacadesServiceProvider::class,
+        App\Providers\WalletServiceProvider::class,
         Yajra\DataTables\DataTablesServiceProvider::class,
         RachidLaasri\LaravelInstaller\Providers\LaravelInstallerServiceProvider::class,
         Artesaos\SEOTools\Providers\SEOToolsServiceProvider::class,

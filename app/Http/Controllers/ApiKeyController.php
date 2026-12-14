@@ -2,16 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\DataTables\ApiKeyDataTable;
-use App\Facades\UtilityFacades;
-use Carbon\Carbon;
-use DB;
-use Hash;
-use Illuminate\Support\Str;
-use App\Models\ApiKey;
 use App\Http\Helpers\Api\RouteHelper;
-
+use App\Models\ApiKey;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class ApiKeyController extends Controller
 {
@@ -31,83 +27,72 @@ class ApiKeyController extends Controller
     public function create()
     {
         $key = Str::random(50);
-        $permisosDisponibles = RouteHelper::getApiRouteNames();
+        $permisosPorVersion = RouteHelper::getApiRouteNamesPorVersion();
 
-        $view =  view('apikey.create', compact('key', 'permisosDisponibles'));
-        return ['html' => $view->render()];
+        return ['html' => view('apikey.create', compact('key', 'permisosPorVersion'))->render()];
     }
 
     public function store(Request $request)
     {
-        request()->validate([
-            'api_key'    => 'required',
-            'app_name'   => 'required',
-        ]);
+        ApiKey::create($this->datos($request));
 
-        $input  = $request->all();
-        $expira = is_numeric($input['expira']) ? intval($input['expira']) : 0;
-        $input['expires_at']  =  Carbon::now()->addDays($expira);
-
-        // Asegúrate de que siempre haya un array, aunque no se marquen permisos
-        $input['permissions'] = $request->has('permissions') ? $request->input('permissions') : [];
-
-        $apikey = ApiKey::create($input);
-
-        return redirect()->route('apikey.index')->with('success',  __('ApiKey creado con exito.'));
+        return redirect()->route('apikey.index')->with('success', __('ApiKey creado con exito.'));
     }
 
     public function edit($id)
     {
-        $apikey           = ApiKey::find($id);
+        $apikey = ApiKey::findOrFail($id);
 
-        $expiresAt = Carbon::parse($apikey->expires_at); // Convertir la fecha a una instancia de Carbon
-        $diasRestantes = Carbon::now()->diffInDays($expiresAt, false); // Calcular la diferencia en días
-
-        $diasRestantes = round($diasRestantes); // Redondea al entero más cercano
-
-        // Mostrar los días restantes
-        if ($diasRestantes >= 0) {
-            $diasDisponible = "Quedan $diasRestantes días.";
-            $dias = $diasRestantes;
-        } else {
-            $diasDisponible = "La fecha ya expiró hace " . abs($diasRestantes) . " días.";
-            $dias = 0;
+        $dias = 0;
+        $diasDisponible = 'Sin vencimiento.';
+        if ($apikey->expires_at) {
+            $diasRestantes = (int) round(Carbon::now()->diffInDays(Carbon::parse($apikey->expires_at), false));
+            $diasDisponible = $diasRestantes >= 0
+                ? "Quedan $diasRestantes días."
+                : 'La fecha ya expiró hace ' . abs($diasRestantes) . ' días.';
+            $dias = max($diasRestantes, 0);
         }
+        $permisosPorVersion = RouteHelper::getApiRouteNamesPorVersion();
 
-        $permisosDisponibles = RouteHelper::getApiRouteNames();
-
-        $view           =   view('apikey.edit', compact('apikey', 'diasDisponible', 'dias', 'permisosDisponibles'));
-        return ['html' => $view->render()];
+        return ['html' => view('apikey.edit', compact('apikey', 'diasDisponible', 'dias', 'permisosPorVersion'))->render()];
     }
 
     public function update(Request $request, $id)
-{
-    $request->validate([
-        'api_key'    => 'required',
-        'app_name'   => 'required',
-    ]);
+    {
+        ApiKey::findOrFail($id)->update($this->datos($request));
 
-    $input = $request->all();
-    $expira = is_numeric($input['expira']) ? intval($input['expira']) : 0;
-    $input['expires_at'] = Carbon::now()->addDays($expira);
+        return redirect()->route('apikey.index')->with('success', __('ApiKey actualizado con éxito.'));
+    }
 
-    // Asegúrate de que siempre haya un array, aunque no se marquen permisos
-    $input['permissions'] = $request->has('permissions') ? $request->input('permissions') : [];
+    /** Valida el formulario. Solo se guardan permisos de rutas de la versión elegida. */
+    private function datos(Request $request): array
+    {
+        $datos = $request->validate([
+            'api_key'     => 'required|string',
+            'app_name'    => 'required|string',
+            'version'     => 'required|in:v1,v2',
+            'expira'      => 'nullable|integer|min:0',
+            'permissions' => 'nullable|array',
+        ]);
 
-    $apikey = ApiKey::find($id);
-    $apikey->update($input);
+        // 0 o vacío = sin vencimiento.
+        $expira = (int) ($datos['expira'] ?? 0);
+        $datos['expires_at'] = $expira > 0 ? Carbon::now()->addDays($expira) : null;
+        $datos['permissions'] = array_values(array_intersect(
+            $datos['permissions'] ?? [],
+            RouteHelper::getApiRouteNamesPorVersion()[$datos['version']]
+        ));
+        unset($datos['expira']);
 
-    return redirect()->route('apikey.index')->with('success', __('ApiKey actualizado con éxito.'));
-}
-
+        return $datos;
+    }
 
     public function destroy($id)
     {
-        $apikey           = ApiKey::find($id);
-        $apikey->delete();
+        ApiKey::findOrFail($id)->delete();
+
         return redirect()->back()->with('success', __('ApiKey eliminado con exito.'));
     }
-
 
     public function apikeyStatus(Request $request, $id)
     {

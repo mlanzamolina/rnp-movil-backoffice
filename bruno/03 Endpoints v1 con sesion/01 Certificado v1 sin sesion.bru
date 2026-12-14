@@ -1,0 +1,22 @@
+meta {
+  name: Certificado v1 sin sesion
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/obtenerCertificadoNacimiento/{{dni}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("401 SESION_REQUERIDA (nivel A estricto)", function () {
+    expect(res.getStatus()).to.equal(401);
+    expect(res.getBody().codigo).to.equal("SESION_REQUERIDA");
+  });
+}
+
+docs {
+  Con MOVIL_ESTRICTO_A=false (observacion) responde 200 y solo registra.
+}

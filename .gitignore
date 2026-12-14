@@ -3,3 +3,10 @@
 /files
 /kodbox
 *.zip
+.env
+.phpunit.result.cache
+/storage/debugbar
+/bruno/.env
+.env.*
+.env-*
+*.bundle

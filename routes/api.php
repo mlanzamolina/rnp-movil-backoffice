@@ -1,135 +1,174 @@
 <?php
 
+use App\Http\Controllers\Api\V2\AtencionCiudadanoController;
+use App\Http\Controllers\Api\V2\CatalogoController;
+use App\Http\Controllers\Api\V2\CertificadoController;
+use App\Http\Controllers\Api\V2\ConsultaController;
+use App\Http\Controllers\Api\V2\CorreoController;
+use App\Http\Controllers\Api\V2\DispositivoController;
+use App\Http\Controllers\Api\V2\ExpedienteController;
+use App\Http\Controllers\Api\V2\HuellaController;
+use App\Http\Controllers\Api\V2\InscripcionController;
+use App\Http\Controllers\Api\V2\KioskoController;
+use App\Http\Controllers\Api\V2\NoticiaController;
+use App\Http\Controllers\Api\V2\ParametroController;
+use App\Http\Controllers\Api\V2\PreRegistroNnaController;
+use App\Http\Controllers\Api\V2\PushController;
+use App\Http\Controllers\Api\V2\RcmController;
+use App\Http\Controllers\Api\V2\RevisionArbolController;
+use App\Http\Controllers\Api\V2\TicketController;
+use App\Http\Controllers\Api\V2\TokenConsultaController;
+use App\Http\Controllers\Api\V2\TrasladoController;
+use App\Http\Controllers\Api\V2\WalletController;
+use App\Http\Middleware\ValidateApiKey;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\BlogController;
-
-use App\Http\Controllers\Api\WSController;
-use App\Http\Controllers\Api\WSKioskosController;
-use App\Http\Controllers\Api\ArbolGenealogicoController;
-use App\Http\Controllers\Api\CodexController;
-use App\Http\Controllers\Api\SendEmailAppController;
-use App\Http\Middleware\ValidateApiKey;
-use App\Http\Controllers\Api\DBLinkController;
-use App\Http\Controllers\Api\ApiRcmsController;
-
-use App\Http\Controllers\Api\TicketController;
-use App\Http\Controllers\Api\CategoryController;
-use App\Http\Controllers\Api\PushNotificationController;
-use App\Http\Controllers\Api\PushTokenController;
-use App\Http\Controllers\Api\AtencionCiudadanoReporteApiController;
-use App\Http\Controllers\Api\WalletBirthCertificateController;
 
 /*
 |--------------------------------------------------------------------------
-| API Routes
+| API RNP MÓVIL
 |--------------------------------------------------------------------------
 |
-| Here is where you can register API routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| is assigned the "api" middleware group. Enjoy building your API!
+| Toda ruta lleva X-API-KEY (autoriza por nombre de ruta), límite por
+| instalación/IP (throttle) y sesión de dispositivo (sesion:NIVEL).
+| Nivel A = datos personales y acciones con impacto, B = escritura,
+| C = catálogos y contenido. El modo estricto se activa en config/movil.php.
+|
+| v2 (/api/v2/...) es la API vigente: las mismas rutas históricas (mismo
+| nombre, verbo y parámetros) más la sesión de dispositivo y el token por
+| escaneo. v1 (/api/...) responde igual para las instalaciones que aún no
+| actualizan la app; se retira borrando la última línea de este archivo.
+| Contrato en docs/API-V2.md; colección Postman y tabla de rutas con
+| php artisan api:postman.
 |
 */
- 
-Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
-    return $request->user();
-});
 
-Route::middleware([ValidateApiKey::class])->group(function () {
+Route::middleware('auth:sanctum')->get('/user', fn (Request $request) => $request->user());
 
-    Route::post('/post_atencion_ciudadano', [AtencionCiudadanoReporteApiController::class, 'store'])->name('post_atencion_ciudadano');
+// Rutas históricas, idénticas en v1 y v2 (solo cambia el prefijo).
+$rutas = function () {
 
-    Route::post('/PushToken', [PushTokenController::class, 'store'])->name('PushToken');
-    Route::post('/PushNotification', [PushNotificationController::class, 'send'])->name('PushNotification');
-    
-    Route::get('/category', [CategoryController::class, 'index'])->name('category');
-    
-    Route::post('/ticket', [TicketController::class, 'index'])->name('ticket');
-    Route::post('/ticket_create', [TicketController::class, 'store'])->name('ticket_create');
-    Route::post('/ticket_update', [TicketController::class, 'update'])->name('ticket_update');
-    Route::post('/ticket_delete', [TicketController::class, 'destroy'])->name('ticket_delete');
+    // Nivel C: catálogos y contenido.
+    Route::middleware(['sesion:C', 'throttle:nivel-c'])->group(function () {
+        Route::get('category', [TicketController::class, 'categorias'])->name('category');
+        Route::get('ticketstatus', [TicketController::class, 'estados'])->name('ticketstatus');
 
-    Route::post('/openticket', [TicketController::class, 'openTicket'])->name('openticket');
-    Route::post('/replayticket', [TicketController::class, 'replayTicket'])->name('replayticket');
-    Route::get('/ticketstatus', [TicketController::class, 'ticketStatus'])->name('ticketstatus');
+        Route::get('obtenerParametros', [ParametroController::class, 'index'])->name('obtenerParametros');
+        Route::get('obtenerValorParametro/{nombre}', [ParametroController::class, 'show'])->name('obtenerValorParametro');
 
+        Route::get('obtenerListaRCM', [RcmController::class, 'index'])->name('obtenerListaRCM');
+        Route::get('obtenerDeptosRCM', [RcmController::class, 'departamentos'])->name('obtenerDeptosRCM');
+        Route::get('obtenerMunicipiosRCM/{codigoDepto}', [RcmController::class, 'municipios'])->name('obtenerMunicipiosRCM');
+        Route::get('obtenerClasificacionRCM', [RcmController::class, 'clasificaciones'])->name('obtenerClasificacionRCM');
 
-    Route::get('obtenerParametros', [ApiRcmsController::class, 'obtenerParametros'])->name('obtenerParametros');
-    Route::get('obtenerValorParametro/{id}', [ApiRcmsController::class, 'obtenerValorParametro'])->name('obtenerValorParametro');
+        Route::get('obtenerNoticias', [NoticiaController::class, 'index'])->name('obtenerNoticias');
+        Route::get('obtenerCategorias', [NoticiaController::class, 'categorias'])->name('obtenerCategorias');
+        Route::get('noticia/{id}', [NoticiaController::class, 'show'])->whereNumber('id')->name('noticia');
 
-    Route::get('obtenerListaRCM', [ApiRcmsController::class, 'obtenerListaRCM'])->name('obtenerListaRCM');
-    Route::get('obtenerDeptosRCM', [ApiRcmsController::class, 'obtenerDeptosRCM'])->name('obtenerDeptosRCM');
-    Route::get('obtenerMunicipiosRCM/{id}', [ApiRcmsController::class, 'obtenerMunicipiosRCM'])->name('obtenerMunicipiosRCM');
-    Route::get('obtenerClasificacionRCM', [ApiRcmsController::class, 'obtenerClasificacionRCM'])->name('obtenerClasificacionRCM');
+        Route::controller(CatalogoController::class)->group(function () {
+            Route::post('obtenerPaises', 'paises')->name('obtenerPaises');
+            Route::post('obtenerDepartamentos', 'departamentos')->name('obtenerDepartamentos');
+            Route::post('obtenerMunicipios', 'municipios')->name('obtenerMunicipios');
+            Route::post('obtenerBarrios', 'barrios')->name('obtenerBarrios');
+            Route::post('obtenerGrupoEtnicos', 'gruposEtnicos')->name('obtenerGrupoEtnicos');
+            Route::post('obtenerParentesco', 'parentescos')->name('obtenerParentesco');
+            Route::post('obtenerCentrosDeEntrega', 'centrosEntrega')->name('obtenerCentrosDeEntrega');
+        });
 
-    Route::get('noticia/{slug}/', [BlogController::class, 'viewBlog'])->name('noticia');
-    
-    Route::get('obtenerNoticias', [BlogController::class, 'obtenerNoticias'])->name('obtenerNoticias');
-    Route::get('obtenerCategorias', [BlogController::class, 'obtenerCategorias'])->name('obtenerCategorias');
-
-    Route::post('obtenerPaises', [DBLinkController::class, 'obtenerPaises'])->name('obtenerPaises');
-    Route::post('obtenerDepartamentos', [DBLinkController::class, 'obtenerDepartamentos'])->name('obtenerDepartamentos');
-    Route::post('obtenerMunicipios', [DBLinkController::class, 'obtenerMunicipios'])->name('obtenerMunicipios');
-    Route::post('obtenerBarrios', [DBLinkController::class, 'obtenerBarrios'])->name('obtenerBarrios');
-    Route::post('obtenerGrupoEtnicos/', [DBLinkController::class, 'obtenerGrupoEtnicos'])->name('obtenerGrupoEtnicos');
-    Route::post('obtenerParentesco', [DBLinkController::class, 'obtenerParentesco'])->name('obtenerParentesco');
-    Route::post('obtenerCiudadano', [DBLinkController::class, 'obtenerCiudadano'])->name('obtenerCiudadano');
-    Route::get('obtenerGenero/{id?}', [DBLinkController::class, 'obtenerGenero'])->name('obtenerGenero');
-
-    Route::post('preregistro', [WSController::class, 'addPreRegistroNNA'])->name('preregistro');
-    Route::get('obtenerPreRegistroNNA/{id}', [WSController::class, 'obtenerPreRegistroNNA'])->name('obtenerPreRegistroNNA');
-
-    Route::post('obtenerIdentidadxCodigoBarras', [WSController::class, 'obtenerIdentidadxCodigoBarras'])->name('obtenerIdentidadxCodigoBarras');
-    Route::get('obtenerCertificadoNacimiento/{id}', [WSController::class, 'obtenerCertificadoNacimiento'])->name('obtenerCertificadoNacimiento');
-    Route::get('obtenerPaseWalletNacimiento/{dni}', [WalletBirthCertificateController::class, 'show'])->name('obtenerPaseWalletNacimiento');
-    Route::get('wallet/pkpass/{file}', [WalletBirthCertificateController::class, 'pkpass'])
-        ->where('file', '[A-Za-z0-9_.\-]+')
-        ->name('obtenerPkpassWalletNacimiento');
-    Route::get('obtenerValidarCertificadoSinMarca/{id}', [WSController::class, 'obtenerValidarCertificadoSinMarca'])->name('obtenerValidarCertificadoSinMarca');
-    Route::get('obtenerValidarCertificado/{id}', [WSController::class, 'obtenerValidarCertificado'])->name('obtenerValidarCertificado');
-    Route::get('obtenerInscripcionNacimiento/{id}', [WSController::class, 'obtenerInscripcionNacimiento'])->name('obtenerInscripcionNacimiento');
-    Route::get('obtenerArbolGenealogico/{id}', [WSController::class, 'obtenerArbolGenealogico'])->name('obtenerArbolGenealogico');
-    Route::get('obtenerArbolGenNuclear/{id}', [WSController::class, 'obtenerArbolGenNuclear'])->name('obtenerArbolGenNuclear');
-
-    Route::post('obtenerArbolGenealogico', [WSController::class, 'obtenerArbolGenealogicoPost'])->name('obtenerArbolGenealogico');
-
-    Route::post('obtenerComparaFotoInscrito', [WSController::class, 'obtenerComparaFotoInscrito'])->name('obtenerComparaFotoInscrito');
-    Route::get('obtenerInfoCompletaInscripcion/{id}', [WSController::class, 'obtenerInfoCompletaInscripcion'])->name('obtenerInfoCompletaInscripcion');
-
-    Route::get('validaciondni/{id}', [WSController::class, 'obtenerValidacionDNI'])->name('validaciondni');
-    
-    Route::get('obtenerDNIParaTraslado/{id}', [WSController::class, 'obtenerDNIParaTraslado'])->name('obtenerDNIParaTraslado');
-    Route::post('obtenerCentrosDeEntrega', [WSController::class, 'obtenerCentrosDeEntrega'])->name('obtenerCentrosDeEntrega');
-
-    Route::post('validarhuella', [WSHuellaController::class, 'store'])->name('validarhuella');
-    Route::post('sendmail', [SendEmailAppController::class, 'sendmail'])->name('sendmail');
-
-    Route::get('RevisionArbolxPadre/{id}', [ArbolGenealogicoController::class, 'RevisionArbolxPadre'])->name('RevisionArbolxPadre');
-    Route::get('RevisionArbolxInscripcion/{id}', [ArbolGenealogicoController::class, 'RevisionArbolxInscripcion'])->name('RevisionArbolxInscripcion');
-    Route::post('ActualizarRevisionArbolGen', [ArbolGenealogicoController::class, 'ActualizarRevisionArbolGen'])->name('ActualizarRevisionArbolGen');
-    Route::post('ObtenerExpedientes', [WSController::class, 'ObtenerExpedientes'])->name('ObtenerExpedientes');
-    
-    Route::post('traslado', [WSController::class, 'addTraslado'])->name('traslado');
-    Route::get('obtenerTraslado/{id}', [WSController::class, 'obtenerTraslado'])->name('obtenerTraslado');
-
-
-    Route::group(['prefix' => 'kiosko'], function () {
-        Route::get('listakioskos', [WSKioskosController::class, 'ListaKioskos'])->name('listakioskos');
-        Route::get('defunciones/{id}', [WSKioskosController::class, 'DefuncionesKiosko'])->name('defunciones');
-        Route::get('matrimonios/{id}', [WSKioskosController::class, 'MatrimoniosKiosko'])->name('matrimonios');
-        Route::get('ArbolGenealogico/{id}', [WSKioskosController::class, 'ArbolGenealogicoKiosko'])->name('ArbolGenealogico');
-        Route::post('ComparaFotoInscrito', [WSKioskosController::class, 'ComparaFotoInscritoKiosko'])->name('ComparaFotoInscrito');
-        Route::post('ComparaHuellaInscrito', [WSKioskosController::class, 'ComparaHuellaInscritoKiosko'])->name('ComparaHuellaInscrito');
-        Route::post('CertificadoMatrimonio', [WSKioskosController::class, 'CertificadoMatrimonioKiosko'])->name('CertificadoMatrimonio');
-        Route::get('lugaresentregadni/{id}', [WSKioskosController::class, 'LugaresdeEntregaDNIKiosko'])->name('lugaresentregadni');
-        Route::get('RecuperarUltimoDNI/{id}', [WSKioskosController::class, 'RecuperarUltimoDNIKiosko'])->name('RecuperarUltimoDNI');
-        Route::post('crearReciboTGR', [WSKioskosController::class, 'crearReciboTGRKiosko'])->name('crearReciboTGR');
-        Route::post('RecuperarReciboTGR', [WSKioskosController::class, 'RecuperarReciboTGR1Kiosko'])->name('RecuperarReciboTGR');
-        Route::post('CertificadoDefuncion', [WSKioskosController::class, 'CertificadoDefuncionKiosko'])->name('CertificadoDefuncion');
-        Route::post('ValidarReciboTGR1ConOrigen', [WSKioskosController::class, 'ValidarReciboTGR1ConOrigenKiosko'])->name('ValidarReciboTGR1ConOrigen');
-        Route::post('ComprobanteReposicionDNI', [WSKioskosController::class, 'ComprobanteReposicionDNIKiosko'])->name('ComprobanteReposicionDNI');
-        Route::post('ReimpresionReposicionDNI', [WSKioskosController::class, 'ReimpresionReposicionDNIKiosko'])->name('ReimpresionReposicionDNI');
-
+        Route::get('obtenerValidarCertificado/{guid}', [CertificadoController::class, 'validar'])->name('obtenerValidarCertificado');
+        Route::get('obtenerValidarCertificadoSinMarca/{guid}', [CertificadoController::class, 'validarOriginal'])->name('obtenerValidarCertificadoSinMarca');
     });
 
+    // Nivel B: escritura.
+    Route::middleware(['sesion:B', 'throttle:nivel-b'])->group(function () {
+        Route::post('post_atencion_ciudadano', [AtencionCiudadanoController::class, 'crear'])->name('post_atencion_ciudadano');
+        Route::post('PushToken', [PushController::class, 'token'])->name('PushToken');
+
+        Route::controller(TicketController::class)->group(function () {
+            Route::post('ticket', 'listar')->name('ticket');
+            Route::post('ticket_create', 'crear')->name('ticket_create');
+            Route::post('ticket_update', 'actualizar')->name('ticket_update');
+            Route::post('ticket_delete', 'eliminar')->name('ticket_delete');
+            Route::post('openticket', 'abrir')->name('openticket');
+            Route::post('replayticket', 'responder')->name('replayticket');
+        });
+
+        Route::post('preregistro', [PreRegistroNnaController::class, 'crear'])->name('preregistro');
+        Route::post('traslado', [TrasladoController::class, 'crear'])->name('traslado');
+        Route::post('ActualizarRevisionArbolGen', [RevisionArbolController::class, 'actualizar'])->name('ActualizarRevisionArbolGen');
+    });
+
+    // Nivel A: datos personales por DNI y acciones con impacto.
+    Route::middleware(['sesion:A', 'throttle:nivel-b'])
+        ->post('obtenerIdentidadxCodigoBarras', [InscripcionController::class, 'codigoBarras'])->name('obtenerIdentidadxCodigoBarras');
+
+    Route::middleware(['sesion:A', 'throttle:nivel-a'])->group(function () {
+        Route::controller(InscripcionController::class)->group(function () {
+            Route::get('obtenerInscripcionNacimiento/{dni}', 'nacimiento')->name('obtenerInscripcionNacimiento');
+            Route::get('obtenerCertificadoNacimiento/{dni}', 'certificadoNacimiento')->name('obtenerCertificadoNacimiento');
+            Route::get('obtenerInfoCompletaInscripcion/{dni}', 'completa')->name('obtenerInfoCompletaInscripcion');
+            Route::get('obtenerArbolGenealogico/{dni}', 'arbolGenealogico')->name('obtenerArbolGenealogico');
+            Route::get('obtenerArbolGenNuclear/{dni}', 'arbolGenNuclear')->name('obtenerArbolGenNuclear');
+            // Variante POST histórica: el DNI viene en el cuerpo y consulta el árbol nuclear.
+            Route::post('obtenerArbolGenealogico', fn (Request $request, InscripcionController $inscripciones) => $inscripciones->arbolGenNuclear((string) $request->input('dni')))->name('obtenerArbolGenealogico');
+            Route::get('obtenerDNIParaTraslado/{dni}', 'dniParaTraslado')->name('obtenerDNIParaTraslado');
+            Route::get('validaciondni/{codigo}', 'carnet')->name('validaciondni');
+            Route::post('obtenerComparaFotoInscrito', 'compararFoto')->name('obtenerComparaFotoInscrito');
+            Route::post('obtenerCiudadano', 'ciudadano')->name('obtenerCiudadano');
+        });
+        Route::post('validarhuella', [HuellaController::class, 'validar'])->name('validarhuella');
+
+        Route::get('obtenerPreRegistroNNA/{dni}', [PreRegistroNnaController::class, 'ver'])->name('obtenerPreRegistroNNA');
+        Route::get('obtenerTraslado/{dni}', [TrasladoController::class, 'ver'])->name('obtenerTraslado');
+        Route::get('RevisionArbolxPadre/{dni}', [RevisionArbolController::class, 'padre'])->name('RevisionArbolxPadre');
+        Route::get('RevisionArbolxInscripcion/{dni}', [RevisionArbolController::class, 'inscripcion'])->name('RevisionArbolxInscripcion');
+        Route::post('ObtenerExpedientes', [ExpedienteController::class, 'consultar'])->name('ObtenerExpedientes');
+
+        Route::get('obtenerPaseWalletNacimiento/{dni}', [WalletController::class, 'nacimiento'])->name('obtenerPaseWalletNacimiento');
+        Route::get('wallet/pkpass/{file}', [WalletController::class, 'pkpass'])->where('file', '[A-Za-z0-9_.\-]+')->name('obtenerPkpassWalletNacimiento');
+
+        Route::post('PushNotification', [PushController::class, 'notificaciones'])->name('PushNotification');
+        Route::post('sendmail', [CorreoController::class, 'enviar'])->name('sendmail');
+
+        Route::prefix('kiosko')->controller(KioskoController::class)->group(function () {
+            Route::get('listakioskos', 'listaKioskos')->name('listakioskos');
+            Route::get('defunciones/{dni}', 'defunciones')->name('defunciones');
+            Route::get('matrimonios/{dni}', 'matrimonios')->name('matrimonios');
+            Route::get('ArbolGenealogico/{dni}', 'arbolGenealogico')->name('ArbolGenealogico');
+            Route::get('lugaresentregadni/{codigoKiosko}', 'lugaresEntregaDni')->name('lugaresentregadni');
+            Route::get('RecuperarUltimoDNI/{dni}', 'ultimoDni')->name('RecuperarUltimoDNI');
+            Route::post('ComparaFotoInscrito', 'compararFoto')->name('ComparaFotoInscrito');
+            Route::post('ComparaHuellaInscrito', 'compararHuella')->name('ComparaHuellaInscrito');
+            Route::post('CertificadoMatrimonio', 'certificadoMatrimonio')->name('CertificadoMatrimonio');
+            Route::post('CertificadoDefuncion', 'certificadoDefuncion')->name('CertificadoDefuncion');
+            Route::post('crearReciboTGR', 'crearReciboTgr')->name('crearReciboTGR');
+            Route::post('RecuperarReciboTGR', 'recuperarReciboTgr')->name('RecuperarReciboTGR');
+            Route::post('ValidarReciboTGR1ConOrigen', 'validarReciboTgrConOrigen')->name('ValidarReciboTGR1ConOrigen');
+            Route::post('ComprobanteReposicionDNI', 'comprobanteReposicionDni')->name('ComprobanteReposicionDNI');
+            Route::post('ReimpresionReposicionDNI', 'reimpresionReposicionDni')->name('ReimpresionReposicionDNI');
+        });
+    });
+};
+
+Route::middleware(ValidateApiKey::class)->group(function () use ($rutas) {
+
+    // v2: API vigente. Todo {dni} debe ser de 13 dígitos.
+    Route::prefix('v2')->name('v2.')->where(['dni' => '[0-9]{13}'])->group(function () use ($rutas) {
+
+        // Sesión de dispositivo y token por escaneo (medidas 2A y 2B), solo en v2.
+        Route::get('dispositivo/desafio', [DispositivoController::class, 'desafio'])->middleware('throttle:desafio')->name('dispositivo.desafio');
+        Route::post('dispositivo/sesion', [DispositivoController::class, 'sesion'])->middleware('throttle:sesion')->name('dispositivo.sesion');
+        Route::post('token', [TokenConsultaController::class, 'emitir'])->middleware(['sesion:A', 'throttle:token'])->name('token');
+
+        Route::middleware(['sesion:A', 'throttle:nivel-a'])->group(function () {
+            Route::get('certificadoNacimiento', [ConsultaController::class, 'certificadoNacimiento'])->middleware('token.consulta:certificado')->name('certificadoNacimiento');
+            Route::get('arbolGenNuclear', [ConsultaController::class, 'arbolGenNuclear'])->middleware('token.consulta:arbol')->name('arbolGenNuclear');
+            Route::get('paseWallet', [ConsultaController::class, 'paseWallet'])->middleware('token.consulta:wallet')->name('paseWallet');
+        });
+
+        $rutas();
+    });
+
+    // v1 (obsoleta): las mismas rutas sin prefijo, para las instalaciones que aún no actualizan la app.
+    $rutas();
 });

@@ -410,6 +410,9 @@ Route::group(['middleware' => ['auth', 'xss', 'Setting', 'verified', '2fa', 'ver
     Route::post('settings/cookie-setting/update', [SettingsController::class, 'cookieSettingUpdate'])->name('settings.cookie-setting.update');
     Route::post('settings/seo-setting/update', [SettingsController::class, 'seoSettingUpdate'])->name('settings.seo-setting.update');
     // RNP Móvil - Seguridad de la API (pantalla propia bajo Ajustes Generales > Apikey)
+    Route::get('seguridad-movil', [SettingsController::class, 'movil'])->name('movil.index');
+    Route::post('seguridad-movil/update', [SettingsController::class, 'movilSettingUpdate'])->name('movil.update');
+    Route::get('documentacion/api-movil', \App\Http\Controllers\DocumentacionApiMovilController::class)->name('documentacion.api-movil');
     Route::post('settings/pwa-setting/update', [SettingsController::class, 'pwaSettingUpdate'])->name('settings.pwa-setting.update');
 
     Route::get('settings', [SettingsController::class, 'index'])->name('settings');

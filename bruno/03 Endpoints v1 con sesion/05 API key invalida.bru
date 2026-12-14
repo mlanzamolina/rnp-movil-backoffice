@@ -1,0 +1,25 @@
+meta {
+  name: API key invalida
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/obtenerNoticias
+  body: none
+  auth: none
+}
+
+headers {
+  X-API-KEY: llave-invalida
+}
+
+tests {
+  test("401 de ValidateApiKey", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+}
+
+docs {
+  Medida 1: la llave revocada o desconocida responde 401 y queda en apilogs.
+}

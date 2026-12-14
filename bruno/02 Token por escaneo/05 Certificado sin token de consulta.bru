@@ -1,0 +1,22 @@
+meta {
+  name: Certificado sin token de consulta
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v2/certificadoNacimiento
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenSesion}}
+}
+
+tests {
+  test("401 TOKEN_EXPIRADO", function () {
+    expect(res.getStatus()).to.equal(401);
+    expect(res.getBody().codigo).to.equal("TOKEN_EXPIRADO");
+  });
+}

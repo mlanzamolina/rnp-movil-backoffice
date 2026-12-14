@@ -1,0 +1,23 @@
+meta {
+  name: Desafio
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/v2/dispositivo/desafio
+  body: none
+  auth: none
+}
+
+script:post-response {
+  bru.setVar("desafio", res.getBody().desafio);
+}
+
+tests {
+  test("200 con desafio de un solo uso", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().desafio).to.be.a("string");
+    expect(res.getBody().expiraEn).to.equal(60);
+  });
+}

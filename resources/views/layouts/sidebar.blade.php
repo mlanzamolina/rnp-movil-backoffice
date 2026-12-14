@@ -182,7 +182,18 @@
                                         href="{{ route('apikey.index') }}">{{ __('Apikey') }}</a>
                                 </li>
                             @endcan
-                            
+                            @can('manage-setting')
+                                <li class="dash-item {{ request()->is('seguridad-movil*') ? 'active' : '' }}">
+                                    <a class="dash-link"
+                                        href="{{ route('movil.index') }}">{{ __('Seguridad API Móvil') }}</a>
+                                </li>
+                            @endcan
+                            @can('manage-setting')
+                                <li class="dash-item {{ request()->is('documentacion/api-movil*') ? 'active' : '' }}">
+                                    <a class="dash-link"
+                                        href="{{ route('documentacion.api-movil') }}">{{ __('Documentación API Móvil') }}</a>
+                                </li>
+                            @endcan
                             @can('manage-apilog')
                                 <li class="dash-item {{ request()->is('apilog*') ? 'active' : '' }}">
                                     <a class="dash-link"

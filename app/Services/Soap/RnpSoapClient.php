@@ -2,126 +2,165 @@
 
 namespace App\Services\Soap;
 
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
 use SimpleXMLElement;
 
 /**
- * Cliente del web service SOAP institucional del RNP (WSAppsRNP.asmx).
+ * Único punto de conversión SOAP → REST del sistema.
  *
- * Centraliza el patrón makeSoapRequest/parseSoapResponse usado por los
- * controllers del API, como clase inyectable y configurada desde
- * config('wallet.soap'). Usa el estilo de envelope "I" (SOAP 1.2) que
- * emplea el resto del sistema contra wsRNP_I.
+ * call() arma el envelope de la acción, anexa las credenciales
+ * institucionales, envía la petición y devuelve el nodo {Accion}Result
+ * como SimpleXMLElement (json_encode lo serializa igual que siempre).
+ * Los servicios (URL, versión SOAP, namespace, timeout) se leen de
+ * config/soap.php. Cualquier fallo de transporte o de formato se
+ * convierte en SoapRequestException: getMessage() es para logs y
+ * mensajeCliente() para la respuesta HTTP.
  */
 class RnpSoapClient
 {
-    public function __construct(
-        private readonly string $endpoint,
-        private readonly string $codigoInstitucion,
-        private readonly string $codigoSeguridad,
-        private readonly string $usuarioInstitucion,
-        private readonly int $timeout = 20,
-    ) {
-    }
+    private const ENVELOPE = [
+        '1.1' => 'http://schemas.xmlsoap.org/soap/envelope/',
+        '1.2' => 'http://www.w3.org/2003/05/soap-envelope',
+    ];
 
-    /**
-     * Invoca una acción del WS y devuelve el nodo {Accion}Result.
-     *
-     * Las credenciales institucionales se anexan automáticamente a cada
-     * solicitud, igual que en los controllers existentes.
-     *
-     * @param array<string, string|int> $params Parámetros propios de la acción.
-     *
-     * @throws SoapRequestException Si falla el transporte o el parseo.
-     */
-    public function call(string $action, array $params = []): SimpleXMLElement
+    private const SERVICIO_BASE = [
+        'version' => '1.2',
+        'namespace' => 'http://servicios.rnp.hn/',
+        'credenciales' => true,
+    ];
+
+    /** @param array<string, mixed> $config Contenido de config('soap'). */
+    public function __construct(private readonly array $config)
     {
-        $xmlParams = '';
-        foreach ($params as $tag => $value) {
-            $xmlParams .= '<' . $tag . '>' . htmlspecialchars((string) $value, ENT_XML1) . '</' . $tag . '>';
-        }
-
-        $xmlBody = '<' . $action . ' xmlns="http://servicios.rnp.hn/">'
-            . $xmlParams
-            . '<CodigoInstitucion>' . htmlspecialchars($this->codigoInstitucion, ENT_XML1) . '</CodigoInstitucion>'
-            . '<CodigoSeguridad>' . htmlspecialchars($this->codigoSeguridad, ENT_XML1) . '</CodigoSeguridad>'
-            . '<UsuarioInstitucion>' . htmlspecialchars($this->usuarioInstitucion, ENT_XML1) . '</UsuarioInstitucion>'
-            . '</' . $action . '>';
-
-        $envelope = '
-            <Envelope xmlns="http://www.w3.org/2003/05/soap-envelope">
-                <Body>' . $xmlBody . '</Body>
-            </Envelope>';
-
-        $curl = curl_init();
-        curl_setopt_array($curl, [
-            CURLOPT_URL => $this->endpoint,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_ENCODING => '',
-            CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => $this->timeout,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_SSL_VERIFYHOST => false,
-            CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-            CURLOPT_CUSTOMREQUEST => 'POST',
-            CURLOPT_POSTFIELDS => $envelope,
-            CURLOPT_HTTPHEADER => [
-                'Content-Type: text/xml; charset=utf-8',
-                'SOAPAction: "http://servicios.rnp.hn/' . $action . '"',
-            ],
-        ]);
-
-        $response = curl_exec($curl);
-
-        if (curl_errno($curl)) {
-            $error = curl_error($curl);
-            curl_close($curl);
-
-            throw new SoapRequestException("Error CURL invocando {$action}: {$error}");
-        }
-
-        $httpCode = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
-        curl_close($curl);
-
-        if ($httpCode >= 400) {
-            throw new SoapRequestException("El WS respondió HTTP {$httpCode} para {$action}");
-        }
-
-        return $this->parseResponse((string) $response, $action);
     }
 
     /**
+     * Invoca una acción del web service y devuelve su {Accion}Result.
+     *
+     * @param array<string, scalar|null> $parametros Parámetros propios de la acción, en el orden del WSDL.
+     * @param string $servicio Clave de config('soap.servicios').
+     *
      * @throws SoapRequestException
      */
-    private function parseResponse(string $response, string $action): SimpleXMLElement
+    public function call(string $accion, array $parametros = [], string $servicio = 'principal'): SimpleXMLElement
     {
-        $previous = libxml_use_internal_errors(true);
+        $cfg = $this->servicio($servicio, $accion);
+
+        if ($cfg['credenciales']) {
+            $parametros += (array) ($this->config['credenciales'] ?? []);
+        }
 
         try {
-            $xml = simplexml_load_string($response);
+            $peticion = Http::withBody($this->envelope($accion, $parametros, $cfg), 'text/xml; charset=utf-8')
+                // Los .asmx aceptan SOAPAction también con envelope 1.2; es lo que usa producción.
+                ->withHeaders(['SOAPAction' => '"' . $cfg['namespace'] . $accion . '"'])
+                ->timeout((int) $cfg['timeout'])
+                ->connectTimeout(10);
 
-            if ($xml === false) {
-                throw new SoapRequestException("Respuesta XML inválida para {$action}");
+            if (empty($this->config['verificar_ssl'])) {
+                $peticion = $peticion->withoutVerifying();
             }
 
-            $namespaces = $xml->getNamespaces(true);
+            $respuesta = $peticion->post($cfg['url']);
+        } catch (ConnectionException $e) {
+            throw new SoapRequestException("Sin conexión con '{$servicio}' al invocar {$accion}: {$e->getMessage()}", $accion, $e);
+        }
 
-            if (!isset($namespaces['soap'])) {
-                throw new SoapRequestException("Envelope SOAP inesperado para {$action}");
+        if ($respuesta->failed()) {
+            throw new SoapRequestException(
+                "HTTP {$respuesta->status()} de '{$servicio}' al invocar {$accion}: " . $this->resumen($respuesta->body()),
+                $accion,
+            );
+        }
+
+        return $this->result($respuesta->body(), $accion, $cfg['namespace']);
+    }
+
+    /**
+     * @return array{url: string, version: string, namespace: string, credenciales: bool, timeout: int}
+     * @throws SoapRequestException
+     */
+    private function servicio(string $clave, string $accion): array
+    {
+        $cfg = $this->config['servicios'][$clave] ?? null;
+
+        if (!is_array($cfg) || empty($cfg['url'])) {
+            throw new SoapRequestException("Servicio SOAP '{$clave}' sin URL en config/soap.php (acción {$accion})", $accion);
+        }
+
+        $cfg += self::SERVICIO_BASE + ['timeout' => $this->config['timeout'] ?? 60];
+
+        if (!isset(self::ENVELOPE[$cfg['version']])) {
+            throw new SoapRequestException("Versión SOAP '{$cfg['version']}' no soportada en el servicio '{$clave}'", $accion);
+        }
+
+        return $cfg;
+    }
+
+    private function envelope(string $accion, array $parametros, array $cfg): string
+    {
+        $cuerpo = '';
+        foreach ($parametros as $etiqueta => $valor) {
+            $texto = is_bool($valor) ? ($valor ? 'true' : 'false') : (string) $valor;
+            $cuerpo .= "<{$etiqueta}>" . htmlspecialchars($texto, ENT_XML1 | ENT_QUOTES, 'UTF-8') . "</{$etiqueta}>";
+        }
+
+        return '<?xml version="1.0" encoding="utf-8"?>'
+            . '<soap:Envelope xmlns:soap="' . self::ENVELOPE[$cfg['version']] . '"><soap:Body>'
+            . "<{$accion} xmlns=\"{$cfg['namespace']}\">{$cuerpo}</{$accion}>"
+            . '</soap:Body></soap:Envelope>';
+    }
+
+    /** @throws SoapRequestException */
+    private function result(string $xml, string $accion, string $namespace): SimpleXMLElement
+    {
+        $previo = libxml_use_internal_errors(true);
+
+        try {
+            $doc = simplexml_load_string(trim($xml));
+            if (!$doc instanceof SimpleXMLElement) {
+                throw new SoapRequestException("La respuesta de {$accion} no es XML: " . $this->resumen($xml), $accion);
             }
 
-            $body = $xml->children($namespaces['soap'])->Body;
-            $responseBody = $body->children($namespaces[''] ?? '')->{$action . 'Response'};
-            $result = $responseBody->{$action . 'Result'};
+            $body = null;
+            $nsEnvelope = '';
+            foreach (self::ENVELOPE as $ns) {
+                $candidato = $doc->children($ns)->Body;
+                if ($candidato->getName() === 'Body') {
+                    [$body, $nsEnvelope] = [$candidato, $ns];
+                    break;
+                }
+            }
+            if ($body === null) {
+                throw new SoapRequestException("La respuesta de {$accion} no trae Body SOAP", $accion);
+            }
 
-            if (!($result instanceof SimpleXMLElement) || $result->getName() === '') {
-                throw new SoapRequestException("La respuesta no contiene {$action}Result");
+            $fault = $body->children($nsEnvelope)->Fault;
+            if ($fault->getName() === 'Fault') {
+                $detalle = trim((string) $fault->children()->faultstring)
+                    ?: trim((string) $fault->children($nsEnvelope)->Reason->Text);
+                throw new SoapRequestException("Fault SOAP en {$accion}: {$detalle}", $accion);
+            }
+
+            $nsRespuesta = $doc->getNamespaces(true)[''] ?? $namespace;
+            $result = $body->children($nsRespuesta)->{$accion . 'Response'}->{$accion . 'Result'};
+            if ($result->getName() !== $accion . 'Result') {
+                throw new SoapRequestException("La respuesta no contiene {$accion}Result", $accion);
             }
 
             return $result;
         } finally {
             libxml_clear_errors();
-            libxml_use_internal_errors($previous);
+            libxml_use_internal_errors($previo);
         }
+    }
+
+    /** Primeros caracteres de un cuerpo inesperado, sin etiquetas, para el log. */
+    private function resumen(string $cuerpo): string
+    {
+        $texto = trim((string) preg_replace('/\s+/', ' ', strip_tags($cuerpo)));
+
+        return $texto === '' ? '(vacío)' : mb_substr($texto, 0, 160);
     }
 }

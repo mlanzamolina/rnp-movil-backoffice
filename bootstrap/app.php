@@ -3,6 +3,14 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use App\Exceptions\ApiException;
+use App\Http\Helpers\Api\Helpers as ApiHelpers;
+use App\Services\Soap\SoapRequestException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -33,8 +41,16 @@ return Application::configure(basePath: dirname(__DIR__))
             'verified_phone'      => \App\Http\Middleware\EnsurePhoneIsVerified::class,
             'Upload'              => \App\Http\Middleware\Upload::class,
             'password_protection' => \App\Http\Middleware\PasswordProtection::class,
-            'formIntegration'     => \App\Http\Middleware\FormIntegration::class
+            'formIntegration'     => \App\Http\Middleware\FormIntegration::class,
+            // RNP MÓVIL (plan de remediación 2026-09)
+            'sesion'              => \App\Http\Middleware\VerificarSesion::class,
+            'token.consulta'      => \App\Http\Middleware\TokenConsulta::class,
         ]);
+        // ApiKey corre antes del throttle: así los 429 también quedan en apilogs.
+        $middleware->prependToPriorityList(
+            \Illuminate\Routing\Middleware\ThrottleRequests::class,
+            \App\Http\Middleware\ValidateApiKey::class,
+        );
         $middleware->validateCsrfTokens(except: [
             '/fillcallback*',
             '/paytm-callback*',
@@ -46,5 +62,48 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // 429 con contrato RNP MÓVIL y Retry-After.
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return ApiHelpers::codigo(429, 'LIMITE_EXCEDIDO', 'Demasiadas peticiones. Intente más tarde.', $e->getHeaders());
+            }
+        });
+
+        // Fallo SOAP: una línea de log sin traza (los argumentos podrían llevar fotos o huellas en Base64).
+        $exceptions->report(function (SoapRequestException $e) {
+            Log::error('SOAP ' . $e->accion . ': ' . $e->getMessage());
+        })->stop();
+        $exceptions->dontReport(ApiException::class);
+
+        // Contrato de error de la API: v2 responde {codigo, mensaje}; v1 conserva sus formas históricas.
+        $exceptions->render(function (SoapRequestException $e, Request $request) {
+            if (!$request->is('api/*')) {
+                return null;
+            }
+
+            return $request->is('api/v2/*')
+                ? ApiHelpers::codigo(502, 'SERVICIO_NO_DISPONIBLE', $e->mensajeCliente())
+                : response()->json(['error' => $e->mensajeCliente()], 500);
+        });
+        $exceptions->render(function (ApiException $e, Request $request) {
+            return $request->is('api/v2/*')
+                ? ApiHelpers::codigo($e->http, $e->codigo, $e->getMessage())
+                : ApiHelpers::validation(['error' => [$e->getMessage()]]);
+        });
+        $exceptions->render(function (ValidationException $e, Request $request) {
+            if (!$request->is('api/*')) {
+                return null;
+            }
+
+            return $request->is('api/v2/*')
+                ? ApiHelpers::codigo(400, 'SOLICITUD_INVALIDA', $e->validator->errors()->first())
+                : ApiHelpers::validation(['error' => $e->validator->errors()->all()]);
+        });
+        $exceptions->render(function (NotFoundHttpException $e, Request $request) {
+            if (!$request->is('api/v2/*')) {
+                return null;
+            }
+
+            return ApiHelpers::codigo(404, 'NO_ENCONTRADO', $e->getMessage() ?: 'Recurso no encontrado.');
+        });
     })->create();

@@ -45,4 +45,16 @@ class Helpers {
     {
         return response()->json(['data' => $data, 'message' => $message], 422);
     }
+
+    /** Envelope histórico de éxito de la API: { message: { success: [titulo] }, data }. */
+    public static function exito($data, string $titulo)
+    {
+        return self::success($data, ['success' => [$titulo]]);
+    }
+
+    /** Error con contrato RNP MÓVIL: { "codigo": "...", "mensaje": "..." } */
+    public static function codigo(int $http, string $codigo, string $mensaje, array $headers = [])
+    {
+        return response()->json(['codigo' => $codigo, 'mensaje' => $mensaje], $http, $headers);
+    }
 }

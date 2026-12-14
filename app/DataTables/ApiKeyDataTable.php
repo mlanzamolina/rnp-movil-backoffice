@@ -22,7 +22,7 @@ class ApiKeyDataTable extends DataTable
                 return UtilityFacades::date_time_format($request->created_at);
             })
             ->editColumn('expires_at', function ($request) {
-                return UtilityFacades::date_time_format($request->expires_at);
+                return $request->expires_at ? UtilityFacades::date_time_format($request->expires_at) : __('Sin vencimiento');
             })
             ->editColumn('status', function (ApiKey $apikey) {
                 if ($apikey->status == 1) {
@@ -35,11 +35,12 @@ class ApiKeyDataTable extends DataTable
                                         </div>';
                 }
             })
+            ->editColumn('version', fn (ApiKey $apikey) => '<span class="badge bg-light-primary">' . e($apikey->version) . '</span>')
             
             ->addColumn('action', function (ApiKey $apikey) {
                 return view('apikey.action', compact('apikey'));
             })
-            ->rawColumns(['role', 'action', 'status']);
+            ->rawColumns(['version', 'action', 'status']);
     }
 
     public function query(ApiKey $model): QueryBuilder
@@ -96,19 +97,19 @@ class ApiKeyDataTable extends DataTable
                     'extend' => 'print',
                     'text' => '<i class="fas fa-print"></i> ' . __('Print'),
                     'className' => 'btn btn-light text-primary dropdown-item',
-                    'exportOptions' => ['columns' => [0, 1, 3]],
+                    'exportOptions' => ['columns' => [0, 1, 2, 4]],
                 ],
                 [
                     'extend' => 'csv',
                     'text' => '<i class="fas fa-file-csv"></i> ' . __('CSV'),
                     'className' => 'btn btn-light text-primary dropdown-item',
-                    'exportOptions' => ['columns' => [0, 1, 3]],
+                    'exportOptions' => ['columns' => [0, 1, 2, 4]],
                 ],
                 [
                     'extend' => 'excel',
                     'text' => '<i class="fas fa-file-excel"></i> ' . __('Excel'),
                     'className' => 'btn btn-light text-primary dropdown-item',
-                    'exportOptions' => ['columns' => [0, 1, 3]],
+                    'exportOptions' => ['columns' => [0, 1, 2, 4]],
                 ],
             ],
         ];
@@ -169,6 +170,7 @@ class ApiKeyDataTable extends DataTable
         return [
             Column::make('No')->title(__('No'))->data('DT_RowIndex')->name('DT_RowIndex')->searchable(false)->orderable(false),
             Column::make('app_name')->title(__('app_name')),
+            Column::make('version')->title(__('Versión'))->width(70),
             Column::make('api_key')->title(__('ApiKey')),
             Column::make('expires_at')->title(__('expires_at')),
             Column::make('created_at')->title(__('created_at')),

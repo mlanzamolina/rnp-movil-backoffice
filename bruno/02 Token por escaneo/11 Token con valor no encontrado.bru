@@ -1,0 +1,31 @@
+meta {
+  name: Token con valor no encontrado
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/v2/token
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenSesion}}
+}
+
+body:json {
+  {
+    "valorEscaneado": "http://www.rnp.hn/valida/000000000",
+    "tipo": "qr",
+    "propositos": [
+      "certificado"
+    ]
+  }
+}
+
+tests {
+  test("404 IDENTIDAD_NO_ENCONTRADA (o 502 sin red al WS)", function () {
+    expect([404, 502]).to.include(res.getStatus());
+  });
+}

@@ -17,3 +17,6 @@ use Illuminate\Support\Facades\Artisan;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+// RNP MÓVIL: alertas de uso anómalo (medida 1).
+\Illuminate\Support\Facades\Schedule::command('movil:alertas')->hourly();

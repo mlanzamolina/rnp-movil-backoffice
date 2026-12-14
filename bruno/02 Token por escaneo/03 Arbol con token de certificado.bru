@@ -1,0 +1,23 @@
+meta {
+  name: Arbol con token de certificado
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v2/arbolGenNuclear
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenSesion}}
+  X-Token-Consulta: {{tokenCertificado}}
+}
+
+tests {
+  test("403 PROPOSITO_INCORRECTO", function () {
+    expect(res.getStatus()).to.equal(403);
+    expect(res.getBody().codigo).to.equal("PROPOSITO_INCORRECTO");
+  });
+}

@@ -4,7 +4,6 @@ namespace App\Providers;
 
 use App\Repositories\BirthCertificateRepository;
 use App\Repositories\BirthCertificateRepositoryInterface;
-use App\Services\Soap\RnpSoapClient;
 use App\Services\Wallet\ApplePassService;
 use App\Services\Wallet\Contracts\ApplePassGeneratorInterface;
 use App\Services\Wallet\Contracts\GoogleWalletPassGeneratorInterface;
@@ -27,18 +26,7 @@ class WalletServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton(RnpSoapClient::class, function ($app) {
-            $config = $app['config']['wallet.soap'];
-
-            return new RnpSoapClient(
-                endpoint: (string) $config['endpoint'],
-                codigoInstitucion: (string) $config['codigo_institucion'],
-                codigoSeguridad: (string) $config['codigo_seguridad'],
-                usuarioInstitucion: (string) $config['usuario_institucion'],
-                timeout: (int) ($config['timeout'] ?? 20),
-            );
-        });
-
+        // RnpSoapClient se registra en AppServiceProvider (config/soap.php).
         $this->app->bind(
             BirthCertificateRepositoryInterface::class,
             BirthCertificateRepository::class,

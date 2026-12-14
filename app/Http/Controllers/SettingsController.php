@@ -778,6 +778,33 @@ class SettingsController extends Controller
     }
 
 
+    /** Pantalla RNP Móvil - Seguridad de la API. */
+    public function movil()
+    {
+        if (!\Auth::user()->can('manage-setting')) {
+            return redirect()->back()->with('failed', __('Permission denied'));
+        }
+
+        return view('settings.movil');
+    }
+
+    /** RNP Móvil: guarda los parámetros de config/movil.php en la tabla settings. */
+    public function movilSettingUpdate(Request $request)
+    {
+        if (!\Auth::user()->can('manage-setting')) {
+            return redirect()->back()->with('failed', __('Permission denied'));
+        }
+        $request->validate(\App\Services\Movil\AjustesMovil::reglas());
+
+        $data = [];
+        foreach (array_keys(\App\Services\Movil\AjustesMovil::CAMPOS) as $clave) {
+            $data[$clave] = trim((string) $request->input($clave, ''));
+        }
+        $this->updateSettings($data);
+
+        return redirect()->back()->with('success', __('Ajustes de RNP Móvil guardados. Vacío = se usa el valor del .env.'));
+    }
+
     private function updateSettings($input)
     {
         foreach ($input as $key => $value) {
