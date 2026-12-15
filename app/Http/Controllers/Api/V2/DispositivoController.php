@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V2;
 
 use App\Http\Controllers\Controller;
 use App\Http\Helpers\Api\Helpers as ApiHelpers;
+use App\Services\Movil\AjustesMovil;
 use App\Services\Movil\AppAttest;
 use App\Services\Movil\BypassPruebas;
 use App\Services\Movil\FirmaPeticion;
@@ -49,7 +50,7 @@ class DispositivoController extends Controller
         }
 
         // Solo apptest: el archivo BypassPruebas.php no existe en producción.
-        $bypass = class_exists(BypassPruebas::class) && BypassPruebas::autoriza($request);
+        $bypass = AjustesMovil::bypassDisponible() && BypassPruebas::autoriza($request);
         try {
             // Llave pública del teléfono con la que queda atada la sesión (Medida 2C); null sin ella.
             $llave = $bypass ? null : $this->atestar($request, $play, $apple);
