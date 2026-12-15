@@ -12,6 +12,7 @@ use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -131,7 +132,7 @@ class ValidateApiKey
         $sujeto = (string) ($request->attributes->get('dni') ?? $request->route('id') ?? $request->route('dni') ?? $request->input('dni') ?? '');
         $sujetoHash = preg_match('/^\d{13}$/', $sujeto) ? substr(hash('sha256', $sujeto), 0, 32) : null;
 
-        ApiLog::create([
+        $fila = [
             'uuid' => $uuid,
             'ip_address' => $request->ip(),
             'method' => $request->method(),
@@ -150,7 +151,28 @@ class ValidateApiKey
             'http_status' => $httpStatus,
             'execution_time_ms' => $executionTime,
             'created_at' => Carbon::now('America/Tegucigalpa'),
-        ]);
+        ];
+        if (!self::columnasMovil()) {
+            unset($fila['instalacion_id'], $fila['sujeto_hash']);
+        }
+
+        ApiLog::create($fila);
+    }
+
+    /**
+     * ¿apilogs ya tiene instalacion_id y sujeto_hash? Mientras la migración no se haya podido
+     * aplicar (en producción el DDL sobre apilogs lo hace la DBA) la bitácora se guarda sin
+     * esas dos columnas, en vez de perderse entera. Se vuelve a consultar cada 5 minutos.
+     */
+    public static function columnasMovil(): bool
+    {
+        return (bool) Cache::remember('apilogs_columnas_movil', 300, function () {
+            try {
+                return Schema::hasColumn('apilogs', 'instalacion_id') && Schema::hasColumn('apilogs', 'sujeto_hash');
+            } catch (Throwable) {
+                return false;
+            }
+        });
     }
 
     /**

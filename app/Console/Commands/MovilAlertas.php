@@ -17,6 +17,12 @@ class MovilAlertas extends Command
 
     public function handle(): int
     {
+        if (!\App\Http\Middleware\ValidateApiKey::columnasMovil()) {
+            $this->warn('apilogs aún no tiene instalacion_id / sujeto_hash (migración 2026_09_29_000001 pendiente): sin alertas.');
+
+            return self::SUCCESS;
+        }
+
         $u = config('movil.alertas');
         $desde = now('America/Tegucigalpa')->subHours((int) $this->option('horas'));
         $base = fn () => ApiLog::where('created_at', '>=', $desde);
