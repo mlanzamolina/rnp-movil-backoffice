@@ -64,7 +64,7 @@ negocio.
 
 ## 2. Niveles y límites
 
-| Nivel | Qué agrupa | Límite por minuto (instalación / IP) |
+| Nivel | Qué agrupa | Límite por minuto (teléfono con sesión / IP sin sesión) |
 |---|---|---|
 | A | Datos personales por DNI y acciones con impacto | 10 / 30 |
 | B | Escritura (pre-registro, traslados, tickets, atención, push token) | 5 / 20 |
@@ -73,6 +73,16 @@ negocio.
 `obtenerIdentidadxCodigoBarras` usa el límite B. Desafío 10 por IP; sesión 5 / 5; token
 5 por minuto y 20 por hora por instalación. Todos se ajustan en Ajustes > Seguridad API
 Móvil.
+
+Con sesión de dispositivo válida el límite es solo por teléfono (el `sub` del token): varios
+teléfonos de una misma oficina u operador comparten IP y no deben frenarse entre sí. El
+límite por IP queda para lo que no tiene sesión: versiones anteriores de la app, el desafío
+y la creación de sesión.
+
+Detrás de un balanceador el servidor ve una sola IP para todos los clientes y el límite
+por IP lo compartirían todos. `TRUSTED_PROXIES` en el `.env` (IP o rangos del balanceador,
+separados por coma) hace que la IP del cliente salga de `X-Forwarded-For`, y solo cuando la
+petición viene de esas direcciones. `php artisan movil:config` muestra el valor en uso.
 
 ## 3. Solo en v2: sesión de dispositivo y token por escaneo
 

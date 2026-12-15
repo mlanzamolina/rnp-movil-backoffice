@@ -75,7 +75,7 @@ final class AjustesMovil
     public const SECCIONES = [
         'modo' => ['Modo y versión', 'Nivel A = datos personales por DNI, B = escritura, C = catálogos. En observación solo se registra; en estricto se bloquea.', 'ti ti-shield-lock',
             ['movil_estricto_a', 'movil_estricto_b', 'movil_estricto_c', 'movil_firma_exigir', 'movil_firma_ventana', 'movil_version_minima', 'movil_exentos_sesion', 'movil_sesion_duracion']],
-        'limites' => ['Límites de peticiones', 'Peticiones por minuto por instalación (X-Instalacion-Id) y por IP. Al superarlas la API responde 429 con Retry-After.', 'ti ti-gauge',
+        'limites' => ['Límites de peticiones', 'Peticiones por minuto. Con sesión de dispositivo el límite es por teléfono; el de IP solo cuenta para peticiones sin sesión (versiones anteriores de la app) y para crear la sesión. Al superarlas la API responde 429 con Retry-After.', 'ti ti-gauge',
             ['movil_limite_a_inst', 'movil_limite_a_ip', 'movil_limite_b_inst', 'movil_limite_b_ip', 'movil_limite_c_inst', 'movil_limite_c_ip', 'movil_limite_desafio', 'movil_limite_sesion_inst', 'movil_limite_sesion_ip', 'movil_limite_token_min', 'movil_limite_token_hora']],
         'jwt' => ['Sesión de dispositivo (JWT)', 'Llaves ES256 con las que se firman las sesiones. Para rotar: nuevo kid y nuevas llaves; la anterior queda aceptada una hora.', 'ti ti-key',
             ['movil_secrets_dir', 'movil_jwt_iss', 'movil_jwt_kid', 'movil_jwt_privada', 'movil_jwt_publica', 'movil_jwt_kid_anterior', 'movil_jwt_publica_anterior']],
@@ -199,6 +199,8 @@ final class AjustesMovil
             ['Firma por petición', ($c['firma']['exigir'] ?? false) ? 'exigida' : 'observación (se verifica y solo se registra)', null],
             ['Versión mínima de la app', (string) $c['version_minima'], null],
             ['API keys exentas de sesión', implode(', ', $c['exentos_sesion']) ?: '(ninguna)', null],
+            // Sin proxy de confianza, detrás de un balanceador todos los clientes comparten el límite por IP.
+            ['Proxies de confianza (IP del cliente)', implode(', ', (array) config('trustedproxy.proxies')) ?: '(ninguno: se usa la IP de quien conecta)', null],
             ['Llave privada JWT', ...$archivo($c['jwt']['privada'])],
             ['Llave pública JWT', ...$archivo($c['jwt']['publica'])],
             ['Cuenta de servicio Play Integrity', ...$archivo($c['play_integrity']['cuenta_servicio'])],

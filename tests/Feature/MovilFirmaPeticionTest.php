@@ -172,6 +172,37 @@ class MovilFirmaPeticionTest extends TestCase
             ->assertStatus(401)->assertJsonPath('codigo', 'FIRMA_INVALIDA');
     }
 
+    public function test_con_sesion_el_limite_es_por_telefono_y_no_por_ip(): void
+    {
+        config(['movil.limites.nivel-a' => [2, 3]]);
+        $sesiones = app(SesionDispositivo::class);
+        $a = $sesiones->emitir('telefono-a', 'android', '20.0.44', $this->llavePem)['tokenSesion'];
+        $b = $sesiones->emitir('telefono-b', 'android', '20.0.44', $this->llavePem)['tokenSesion'];
+        $consultar = fn (string $token) => $this->obtener(self::RUTA, $this->firmados($token, 'GET', self::RUTA));
+
+        // Teléfono A agota su límite de 2 por minuto.
+        $consultar($a)->assertStatus(401)->assertJsonPath('codigo', 'TOKEN_EXPIRADO');
+        $consultar($a)->assertStatus(401)->assertJsonPath('codigo', 'TOKEN_EXPIRADO');
+        $consultar($a)->assertStatus(429)->assertJsonPath('codigo', 'LIMITE_EXCEDIDO');
+
+        // Teléfono B, desde la misma IP (misma oficina), tiene su propio límite; y entre los dos
+        // ya pasaron del límite por IP (3), que con sesión no aplica.
+        $consultar($b)->assertStatus(401)->assertJsonPath('codigo', 'TOKEN_EXPIRADO');
+        $consultar($b)->assertStatus(401)->assertJsonPath('codigo', 'TOKEN_EXPIRADO');
+        $consultar($b)->assertStatus(429);
+    }
+
+    public function test_sin_sesion_el_limite_es_por_ip(): void
+    {
+        config(['movil.limites.nivel-a' => [2, 3]]);
+
+        // Sin token no hay teléfono identificado: cuenta la IP, aunque cambie X-Instalacion-Id.
+        foreach (['x1', 'x2', 'x3'] as $inventado) {
+            $this->obtener(self::RUTA, ['X-Instalacion-Id' => $inventado])->assertStatus(401);
+        }
+        $this->obtener(self::RUTA, ['X-Instalacion-Id' => 'x4'])->assertStatus(429)->assertJsonPath('codigo', 'LIMITE_EXCEDIDO');
+    }
+
     public function test_en_observacion_la_peticion_sin_firma_pasa(): void
     {
         $token = $this->sesion();

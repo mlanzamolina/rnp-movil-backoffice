@@ -46,6 +46,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'sesion'              => \App\Http\Middleware\VerificarSesion::class,
             'token.consulta'      => \App\Http\Middleware\TokenConsulta::class,
         ]);
+        // Detrás del balanceador solo se toma la IP del cliente (X-Forwarded-For), y solo si la
+        // petición viene de un proxy de config/trustedproxy.php. Host, puerto y esquema no cambian.
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR);
         // ApiKey corre antes del throttle: así los 429 también quedan en apilogs.
         $middleware->prependToPriorityList(
             \Illuminate\Routing\Middleware\ThrottleRequests::class,
