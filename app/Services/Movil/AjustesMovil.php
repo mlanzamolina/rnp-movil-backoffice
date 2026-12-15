@@ -174,6 +174,14 @@ final class AjustesMovil
         return $difieren;
     }
 
+    /** El bypass de pruebas solo existe en apptest; en producción el archivo no está. */
+    public static function bypassDisponible(): bool
+    {
+        // Primero el archivo: con el autoload optimizado de Composer generado en apptest, la clase
+        // sigue en el classmap aunque el archivo no exista, y class_exists() falla al incluirlo.
+        return is_file(__DIR__ . '/BypassPruebas.php') && class_exists(BypassPruebas::class);
+    }
+
     /**
      * Estado efectivo para el resumen del panel y movil:config.
      * @return array<int, array{0: string, 1: string, 2: string|null}>  [etiqueta, valor, ok|aviso|error|null]
@@ -183,7 +191,7 @@ final class AjustesMovil
         $c = config('movil');
         $modo = fn ($n) => $c['estricto'][$n] ? 'estricto' : 'observación';
         $archivo = fn (?string $ruta) => $ruta && is_readable($ruta) ? [$ruta, 'ok'] : [($ruta ?: '(sin ruta)') . ' · no encontrado', 'error'];
-        $bypassArchivo = class_exists(BypassPruebas::class);
+        $bypassArchivo = self::bypassDisponible();
 
         $difieren = self::difierenDeRecomendado();
         $uso = UsoPlayIntegrity::hoy();
