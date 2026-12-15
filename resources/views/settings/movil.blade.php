@@ -185,7 +185,7 @@
                                     <tr class="text-muted small">
                                         <th style="width: 34%">{{ __('Alcance') }}</th>
                                         <th>{{ __('Por instalación · por minuto') }}</th>
-                                        <th>{{ __('Por IP · por minuto') }}</th>
+                                        <th>{{ __('Por IP · por minuto (0 = sin límite)') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>

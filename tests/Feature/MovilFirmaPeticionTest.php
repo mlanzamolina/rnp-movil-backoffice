@@ -192,11 +192,26 @@ class MovilFirmaPeticionTest extends TestCase
         $consultar($b)->assertStatus(429);
     }
 
-    public function test_sin_sesion_el_limite_es_por_ip(): void
+    public function test_el_limite_por_ip_viene_apagado(): void
+    {
+        // Detrás del balanceador todos llegan con la misma IP: por defecto no se limita por IP.
+        $porDefecto = (require config_path('movil.php'))['limites'];
+        $this->assertSame([0, 0, 0, 0, 0], [
+            $porDefecto['nivel-a'][1], $porDefecto['nivel-b'][1], $porDefecto['nivel-c'][1], $porDefecto['desafio'], $porDefecto['sesion'][1],
+        ]);
+
+        config(['movil.limites.nivel-a' => [2, 0], 'movil.limites.desafio' => 0]);
+        for ($i = 0; $i < 6; $i++) {
+            $this->obtener(self::RUTA, [])->assertStatus(401);            // sin sesión: la rechaza `sesion`, no el límite
+            $this->getJson('/api/v2/dispositivo/desafio')->assertOk();
+        }
+    }
+
+    public function test_el_limite_por_ip_se_puede_encender(): void
     {
         config(['movil.limites.nivel-a' => [2, 3]]);
 
-        // Sin token no hay teléfono identificado: cuenta la IP, aunque cambie X-Instalacion-Id.
+        // Sin token cuenta la IP, aunque cambie X-Instalacion-Id.
         foreach (['x1', 'x2', 'x3'] as $inventado) {
             $this->obtener(self::RUTA, ['X-Instalacion-Id' => $inventado])->assertStatus(401);
         }

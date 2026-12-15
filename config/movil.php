@@ -32,13 +32,15 @@ return [
     // app_name de las API keys que NO usan sesión de dispositivo (kioskos, web).
     'exentos_sesion' => array_filter(explode(',', (string) env('MOVIL_EXENTOS_SESION', ''))),
 
-    // Peticiones por minuto: [por instalación, por IP].
+    // Peticiones por minuto: [por instalación, por IP]. 0 = sin ese límite.
+    // Por IP va en 0: el servidor está detrás de un balanceador y ve la misma IP para todos,
+    // así que sería un cupo compartido por todo el país. El límite real es por teléfono.
     'limites' => [
-        'nivel-a' => [(int) env('MOVIL_LIMITE_A_INST', 10), (int) env('MOVIL_LIMITE_A_IP', 30)],
-        'nivel-b' => [(int) env('MOVIL_LIMITE_B_INST', 5), (int) env('MOVIL_LIMITE_B_IP', 20)],
-        'nivel-c' => [(int) env('MOVIL_LIMITE_C_INST', 60), (int) env('MOVIL_LIMITE_C_IP', 120)],
-        'desafio' => (int) env('MOVIL_LIMITE_DESAFIO_IP', 10),
-        'sesion' => [(int) env('MOVIL_LIMITE_SESION_INST', 5), (int) env('MOVIL_LIMITE_SESION_IP', 5)],
+        'nivel-a' => [(int) env('MOVIL_LIMITE_A_INST', 10), (int) env('MOVIL_LIMITE_A_IP', 0)],
+        'nivel-b' => [(int) env('MOVIL_LIMITE_B_INST', 5), (int) env('MOVIL_LIMITE_B_IP', 0)],
+        'nivel-c' => [(int) env('MOVIL_LIMITE_C_INST', 60), (int) env('MOVIL_LIMITE_C_IP', 0)],
+        'desafio' => (int) env('MOVIL_LIMITE_DESAFIO_IP', 0),
+        'sesion' => [(int) env('MOVIL_LIMITE_SESION_INST', 5), (int) env('MOVIL_LIMITE_SESION_IP', 0)],
         'token' => [(int) env('MOVIL_LIMITE_TOKEN_MIN', 5), (int) env('MOVIL_LIMITE_TOKEN_HORA', 20)],
     ],
 
