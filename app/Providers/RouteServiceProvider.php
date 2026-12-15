@@ -53,18 +53,23 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->ip());
         });
 
-        // RNP MÓVIL: límite por instalación (X-Instalacion-Id) y por IP.
-        // En modo estricto el middleware `sesion` exige que el encabezado coincida con el JWT.
+        // RNP MÓVIL: el límite es por teléfono cuando hay sesión de dispositivo, y por IP cuando no.
         $porInstalacionEIp = fn (string $nombre) => function (Request $request) use ($nombre) {
             [$inst, $ip] = config("movil.limites.$nombre");
+
+            // Con sesión válida la identidad es el `sub` del token (no el encabezado: omitirlo o
+            // cambiarlo no libra del límite a quien reutiliza un token). No se suma límite por IP:
+            // muchos teléfonos legítimos comparten una IP de salida (oficina del RNP, operador).
+            $deSesion = $this->instalacionDeSesion($request);
+            if ($deSesion !== null) {
+                return [Limit::perMinute($inst)->by('inst:' . $deSesion)];
+            }
+
+            // Sin sesión (versiones anteriores de la app, creación de sesión) no hay identidad
+            // confiable del teléfono: el freno es la IP. X-Instalacion-Id lo declara el cliente y
+            // solo agrega un límite más; no reemplaza al de IP.
             $limites = [Limit::perMinute($ip)->by('ip:' . $request->ip())];
-            // Las versiones de la app anteriores a la sesión no mandan X-Instalacion-Id: a esas solo
-            // se les aplica el límite por IP, para no castigar con el límite por instalación (más bajo)
-            // a todos los que comparten una misma IP de salida (operador, oficina, kiosko).
-            // Con sesión válida manda el `sub` del token y no el encabezado: omitirlo o cambiarlo
-            // no libra del límite por instalación a quien reutiliza un token fuera de la app.
-            $instalacion = $this->instalacionDeSesion($request)
-                ?? mb_substr((string) $request->header('X-Instalacion-Id'), 0, 64);
+            $instalacion = mb_substr((string) $request->header('X-Instalacion-Id'), 0, 64);
             if ($instalacion !== '') {
                 $limites[] = Limit::perMinute($inst)->by('inst:' . $instalacion);
             }
