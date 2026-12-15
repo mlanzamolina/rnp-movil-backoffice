@@ -64,25 +64,21 @@ negocio.
 
 ## 2. Niveles y límites
 
-| Nivel | Qué agrupa | Límite por minuto (teléfono con sesión / IP sin sesión) |
+| Nivel | Qué agrupa | Límite por minuto, por teléfono |
 |---|---|---|
-| A | Datos personales por DNI y acciones con impacto | 10 / 30 |
-| B | Escritura (pre-registro, traslados, tickets, atención, push token) | 5 / 20 |
-| C | Catálogos, parámetros, RCM, noticias, certificados | 60 / 120 |
+| A | Datos personales por DNI y acciones con impacto | 10 |
+| B | Escritura (pre-registro, traslados, tickets, atención, push token) | 5 |
+| C | Catálogos, parámetros, RCM, noticias, certificados | 60 |
 
-`obtenerIdentidadxCodigoBarras` usa el límite B. Desafío 10 por IP; sesión 5 / 5; token
-5 por minuto y 20 por hora por instalación. Todos se ajustan en Ajustes > Seguridad API
-Móvil.
+`obtenerIdentidadxCodigoBarras` usa el límite B. Creación de sesión: 5 por instalación;
+token: 5 por minuto y 20 por hora por instalación. Todos se ajustan en Ajustes > Seguridad
+API Móvil.
 
-Con sesión de dispositivo válida el límite es solo por teléfono (el `sub` del token): varios
-teléfonos de una misma oficina u operador comparten IP y no deben frenarse entre sí. El
-límite por IP queda para lo que no tiene sesión: versiones anteriores de la app, el desafío
-y la creación de sesión.
-
-Detrás de un balanceador el servidor ve una sola IP para todos los clientes y el límite
-por IP lo compartirían todos. `TRUSTED_PROXIES` en el `.env` (IP o rangos del balanceador,
-separados por coma) hace que la IP del cliente salga de `X-Forwarded-For`, y solo cuando la
-petición viene de esas direcciones. `php artisan movil:config` muestra el valor en uso.
+El teléfono es el `sub` de la sesión de dispositivo: varios teléfonos de una misma oficina u
+operador no se frenan entre sí. Los límites por IP existen pero van en 0 (apagados): el
+servidor está detrás de un balanceador y ve la misma IP para todos, así que serían un cupo
+compartido por todo el país. Quien aún no tiene sesión (desafío, creación de sesión) no
+tiene freno por IP en la aplicación; si hace falta, va en el balanceador.
 
 ## 3. Solo en v2: sesión de dispositivo y token por escaneo
 
