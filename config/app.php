@@ -198,7 +198,7 @@ return [
         Yajra\DataTables\DataTablesServiceProvider::class,
         RachidLaasri\LaravelInstaller\Providers\LaravelInstallerServiceProvider::class,
         Artesaos\SEOTools\Providers\SEOToolsServiceProvider::class,
-        Barryvdh\Debugbar\ServiceProvider::class
+        Fruitcake\LaravelDebugbar\ServiceProvider::class // debugbar 4 (antes Barryvdh\Debugbar)
     ],
 
     /*
@@ -264,7 +264,7 @@ return [
         'JsonLdMulti'   => Artesaos\SEOTools\Facades\JsonLdMulti::class,
         // or
         'SEO' => Artesaos\SEOTools\Facades\SEOTools::class,
-        'Debugbar' => Barryvdh\Debugbar\Facades\Debugbar::class,
+        'Debugbar' => Fruitcake\LaravelDebugbar\Facades\Debugbar::class,
         'PDF' => Barryvdh\DomPDF\Facade::class,
 
     ])->toArray(),

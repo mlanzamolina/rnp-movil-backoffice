@@ -136,6 +136,7 @@ return [
     | Boolean value
     |
     */
-    'updaterEnabled' => 'true',
+    // Desactivado: GET /update/database ejecuta migrate --force y db:seed --force sin autenticación.
+    'updaterEnabled' => 'false',
 
 ];

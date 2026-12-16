@@ -59,7 +59,7 @@ class SalesReport implements FromView, WithColumnWidths, WithStyles, WithEvents
     /**
      * Estilos base
      */
-    public function styles(Worksheet $sheet)
+    public function styles(Worksheet $sheet): array
     {
         return [
             1 => ['font' => ['bold' => true]],

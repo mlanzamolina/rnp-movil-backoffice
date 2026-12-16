@@ -20,7 +20,7 @@ class TrasladosReportExcel implements FromCollection, WithHeadings
         $this->traslados = $traslados;
     }
 
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         return $this->traslados;
     }

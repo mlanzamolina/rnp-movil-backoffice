@@ -258,11 +258,9 @@ foreach ($marcajesAyer as $marcajeAyer) {
 
             if (curl_errno($curl)) {
                 $error_msg = curl_error($curl);
-                curl_close($curl);
                 die("Error en la solicitud CURL: $error_msg");
             }
 
-            curl_close($curl);
 
             // Procesar la respuesta XML
             try {

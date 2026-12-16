@@ -43,7 +43,6 @@ class ApplePassServiceTest extends TestCase
         // icon.png mínimo (29x29) requerido por el paquete.
         $img = imagecreatetruecolor(29, 29);
         imagepng($img, self::$workRoot . '/assets/icon.png');
-        imagedestroy($img);
     }
 
     public static function tearDownAfterClass(): void

@@ -16,7 +16,7 @@ class RegistrosNnaExport implements FromCollection, WithHeadings
         $this->request = $request;
     }
 
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         return RegistrosNnaController::getRows($this->request)
             ->map(function ($r) {

@@ -183,7 +183,6 @@ class AnalyticsDashboardController extends Controller
 
         $response = curl_exec($curl);
         $httpCode = curl_getinfo($curl, CURLINFO_HTTP_CODE); // Get HTTP status code
-        curl_close($curl);
 
         $res_data = json_decode($response, true);
         if ($res_data === null && json_last_error() !== JSON_ERROR_NONE) {
@@ -248,7 +247,6 @@ class AnalyticsDashboardController extends Controller
         ));
 
         $response  = curl_exec($curl);
-        curl_close($curl);
         $res_data  = json_decode($response);
         $arrResult = [];
         if (!isset($res_data->error)) {
@@ -529,7 +527,6 @@ class AnalyticsDashboardController extends Controller
         ));
 
         $response = curl_exec($curl);
-        curl_close($curl);
         $res_data = json_decode($response);
         return $res_data;
     }
@@ -643,7 +640,6 @@ class AnalyticsDashboardController extends Controller
         $response  = curl_exec($curl);
         $httpCode  = curl_getinfo($curl, CURLINFO_HTTP_CODE);
         $curlError = curl_error($curl);
-        curl_close($curl);
 
         if ($curlError) {
             return [
