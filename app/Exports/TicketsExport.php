@@ -12,7 +12,7 @@ class TicketsExport implements FromCollection ,WithHeadings
     /**
     * @return \Illuminate\Support\Collection
     */
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         $data = Ticket::with(['getCategory','getPriority'])->get(); 
 

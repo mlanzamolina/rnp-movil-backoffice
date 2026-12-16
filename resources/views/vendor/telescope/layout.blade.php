@@ -78,7 +78,8 @@
 @endsection
 @push('script')
     <script>
-        window.Telescope = @json($telescopeScriptVariables);
+        {{-- Telescope 5 ya no pasa $telescopeScriptVariables a la vista; mismo contenido que entregaba Telescope 4 --}}
+        window.Telescope = @json(\Laravel\Telescope\Telescope::scriptVariables());
         appUrl = '{{ config('app.url') }}';
         var pathWithoutDomain = appUrl.replace(/^https?:\/\/[^\/]+/, '').replace(/^\//, '');
         if (pathWithoutDomain) {

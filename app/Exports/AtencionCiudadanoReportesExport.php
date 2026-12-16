@@ -16,7 +16,7 @@ class AtencionCiudadanoReportesExport implements FromCollection, WithHeadings
         $this->request = $request;
     }
 
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         $query = AtencionCiudadanoReporte::query();
 

@@ -51,6 +51,6 @@ return [
         Yajra\DataTables\DataTablesServiceProvider::class,
         RachidLaasri\LaravelInstaller\Providers\LaravelInstallerServiceProvider::class,
         Artesaos\SEOTools\Providers\SEOToolsServiceProvider::class,
-        Barryvdh\Debugbar\ServiceProvider::class,
+        Fruitcake\LaravelDebugbar\ServiceProvider::class, // debugbar 4 (antes Barryvdh\Debugbar)
         \Chatify\ChatifyServiceProvider::class
 ];

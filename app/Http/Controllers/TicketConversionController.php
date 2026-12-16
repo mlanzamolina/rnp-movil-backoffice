@@ -674,7 +674,6 @@ class TicketConversionController extends Controller
     
         if ($response === false) {
             $error = curl_error($curl);
-            curl_close($curl);
             return response()->json([
                 'success' => false,
                 'message' => 'No se pudo enviar el correo'
@@ -991,7 +990,6 @@ class TicketConversionController extends Controller
 
             $response = curl_exec($curl);
             $error    = curl_error($curl);
-            curl_close($curl);
 
             $results[] = [
                 'user_id' => $user->id,

@@ -22,13 +22,15 @@ class DocumentGenratorDataTable extends DataTable
                 return UtilityFacades::date_time_format($request->created_at);
             })
             ->editColumn('status', function (DocumentGenrator $document) {
+                // 'document.status' nombra dos rutas (GET document-status/{id} y POST document/status/{id}).
+                // Desde Laravel 12 route() devuelve la primera registrada (el GET); custom.js hace POST.
                 if ($document->status == 1) {
                     $st =  '<div class="form-check form-switch">
-                   <input class="form-check-input chnageStatus" checked type="checkbox" role="switch" id="' . $document->id . '" data-url="' . route('document.status', $document->id) . '">
+                   <input class="form-check-input chnageStatus" checked type="checkbox" role="switch" id="' . $document->id . '" data-url="' . url('document/status', $document->id) . '">
                    </div>';
                 } else {
                     $st = '<div class="form-check form-switch">
-                    <input class="form-check-input chnageStatus" type="checkbox" role="switch" id="' . $document->id . '" data-url="' . route('document.status', $document->id) . '">
+                    <input class="form-check-input chnageStatus" type="checkbox" role="switch" id="' . $document->id . '" data-url="' . url('document/status', $document->id) . '">
                 </div>';
                 }
                 return $st;

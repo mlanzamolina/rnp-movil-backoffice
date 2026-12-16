@@ -131,12 +131,10 @@ class SearchController extends Controller
         $response = curl_exec($curl);
         if (curl_errno($curl)) {
             $error_msg = curl_error($curl);
-            curl_close($curl);
             return ['error' => "Error en la solicitud CURL: $error_msg"];
         }
 
         //die($response);
-        curl_close($curl);
         return $this->parseSoapResponse($response, $action);
     }
 
